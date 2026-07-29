@@ -1,17 +1,7 @@
 import { ref } from 'vue'
-import type { ErrorCode, TranslateRequest } from '@shared/ipc'
+import type { TranslateRequest } from '@shared/ipc'
 import { api } from '@/lib/api'
-
-// Maps a stable error code (never the message string) to friendly UI text.
-const ERROR_TEXT: Record<ErrorCode, string> = {
-  INVALID_INPUT: 'Please enter some text to translate.',
-  MISSING_API_KEY: 'No API key configured. Add one in Settings.',
-  TRANSLATE_FAILED: 'Translation failed. Check your connection and try again.',
-  CONFIG_WRITE_FAILED: 'Could not save settings.',
-  INVALID_PROVIDER: 'Unknown provider selected.',
-  ALL_KEYS_EXHAUSTED: 'All API keys for this provider were invalid. Add a new key in Settings.',
-  PROVIDER_UNAVAILABLE: 'The provider is temporarily unavailable. Please try again later.',
-}
+import { ERROR_TEXT } from '@/lib/copy'
 
 export function useTranslate() {
   const result = ref('')

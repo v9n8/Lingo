@@ -28,7 +28,7 @@ When to use each language.
 
 ## User-facing output (in the app)
 
-- UI strings are **not constrained to a fixed language** — v9n8Lingo is a translation/learning app. Until an i18n layer is chosen, default UI copy to **English** and keep it out of components where it would be duplicated.
+- UI default language is **tiếng Việt** (DJ1) — all Settings/Translate copy comes from the centralized copy module `src/renderer/src/lib/copy.ts`; no multi-locale i18n layer yet.
 - Do **not** hardcode strings that will need translating across many components — centralize reused copy (a constants module or the i18n catalog once it exists).
 - **No hardcoded hex colors** in UI — use Tailwind tokens / the `useTheme()` composable.
 

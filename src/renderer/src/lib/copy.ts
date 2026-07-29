@@ -1,0 +1,72 @@
+import type { ErrorCode } from '@shared/ipc'
+import type { ContextOption, ToneOption } from '@shared/providers'
+
+// Single source of user-facing Vietnamese copy (DJ1, FR-L1, AC-045). No screen
+// hardcodes strings; components read from COPY / the label helpers / ERROR_TEXT.
+// UI default language = tiếng Việt (see .claude/rules/language-conventions.md).
+
+export const COPY = {
+  settings: {
+    title: 'Cài đặt',
+    defaultProviderLabel: 'Nhà cung cấp mặc định',
+    defaultProviderHint:
+      'Bản dịch dùng key của nhà cung cấp đang chọn. Key được lưu cục bộ ở tiến trình chính và không bao giờ gửi lên giao diện.',
+    keysSuffix: 'API key',
+    keysConfigured: (n: number): string => `${n} key đã cấu hình`,
+    addKeyPlaceholder: 'Dán API key…',
+    addButton: 'Thêm',
+    removeKeyLabel: (label: string): string => `Xóa ${label}`,
+    syncButton: 'Đồng bộ model',
+    syncingButton: 'Đang đồng bộ…',
+    needKeyToSync: 'Thêm key trước khi đồng bộ model.',
+    modelsHeading: 'Model',
+    noModels: 'Chưa có model. Bấm "Đồng bộ model" để tải danh sách.',
+    defaultModelLabel: 'Model mặc định',
+    noDefaultOption: 'Chưa chọn',
+    defaultsHeading: 'Mặc định chung',
+    defaultContextLabel: 'Ngữ cảnh mặc định',
+    defaultToneLabel: 'Giọng điệu mặc định',
+  },
+  translate: {
+    providerLabel: 'Nhà cung cấp',
+    modelLabel: 'Model',
+    textPlaceholder: 'Nhập nội dung cần dịch…',
+    translateButton: 'Dịch',
+    translatingButton: 'Đang dịch…',
+    noKey: 'Chưa cấu hình API key — hãy thiết lập trong Cài đặt.',
+    detectedLanguage: (code: string): string => `Ngôn ngữ nguồn phát hiện: ${code}`,
+  },
+} as const
+
+// Context/tone VN labels keyed by id; falls back to the providers.ts label so a
+// context/tone added there alone still renders (keeps AC-044's single source).
+const CONTEXT_LABELS: Partial<Record<ContextOption['id'], string>> = {
+  general: 'Tổng quát',
+  it: 'CNTT / Kỹ thuật',
+}
+const TONE_LABELS: Partial<Record<ToneOption['id'], string>> = {
+  neutral: 'Trung tính',
+  polite: 'Lịch sự',
+  apology: 'Xin lỗi',
+  thanks: 'Cảm ơn',
+}
+
+export function contextLabel(option: ContextOption): string {
+  return CONTEXT_LABELS[option.id] ?? option.label
+}
+
+export function toneLabel(option: ToneOption): string {
+  return TONE_LABELS[option.id] ?? option.label
+}
+
+// Maps a stable error code (never the message string) to friendly VN text.
+export const ERROR_TEXT: Record<ErrorCode, string> = {
+  INVALID_INPUT: 'Yêu cầu không hợp lệ. Vui lòng kiểm tra lại nội dung.',
+  MISSING_API_KEY: 'Chưa có API key. Hãy thêm key trong phần Cài đặt.',
+  TRANSLATE_FAILED: 'Dịch thất bại. Kiểm tra kết nối và thử lại.',
+  CONFIG_WRITE_FAILED: 'Không thể lưu cài đặt.',
+  INVALID_PROVIDER: 'Nhà cung cấp không hợp lệ.',
+  ALL_KEYS_EXHAUSTED: 'Tất cả API key của nhà cung cấp này đều không hợp lệ. Hãy thêm key mới trong Cài đặt.',
+  PROVIDER_UNAVAILABLE: 'Nhà cung cấp tạm thời không khả dụng. Vui lòng thử lại sau.',
+  MODEL_SYNC_FAILED: 'Không thể đồng bộ danh sách model. Kiểm tra key và kết nối rồi thử lại.',
+}
