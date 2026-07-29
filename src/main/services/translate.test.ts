@@ -6,17 +6,26 @@ vi.mock('electron', () => ({ app: { getPath: () => '/tmp' } }))
 import { runTranslation } from './translate'
 import type { KeyStorePort } from './translate'
 import { ProviderError } from '../adapters/providers'
-import type { TranslateCall, TranslationProvider } from '../adapters/providers'
+import type { ModelInfo, TranslateCall, TranslationProvider } from '../adapters/providers'
 
-const req = { text: 'hello', from: 'auto', to: 'vi', context: 'general', tone: 'neutral' } as const
+const req = {
+  text: 'hello',
+  from: 'auto',
+  to: 'vi',
+  context: 'general',
+  tone: 'neutral',
+  provider: 'gemini',
+  model: 'gemini-flash-latest',
+} as const
 
-function fakeStore(keys: string[]): KeyStorePort {
+function fakeStore(keys: string[], allowModel = true): KeyStorePort {
   const arr = [...keys]
   return {
     getKeys: () => arr,
     removeKeyAt: (_p, index) => {
       arr.splice(index, 1)
     },
+    isModelAllowed: () => allowModel,
   }
 }
 
@@ -35,11 +44,22 @@ function fakeProvider(outcomes: (ProviderError | 'ok')[]): {
       if (outcome instanceof ProviderError) throw outcome
       return { translated: 'xin chào', detectedLanguage: 'en' }
     },
+    async listModels(): Promise<ModelInfo[]> {
+      return []
+    },
   }
   return { provider, keysUsed }
 }
 
 describe('runTranslation — rotation + auto-remove (D4)', () => {
+  it('AC-038: a model outside the allowed set returns INVALID_INPUT before any adapter call', async () => {
+    const { provider, keysUsed } = fakeProvider(['ok'])
+    const res = await runTranslation({ ...req, model: '../evil' }, provider, fakeStore(['k0'], false))
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe('INVALID_INPUT')
+    expect(keysUsed).toHaveLength(0)
+  })
+
   it('AC-009: empty provider returns MISSING_API_KEY without calling the adapter', async () => {
     const { provider, keysUsed } = fakeProvider(['ok'])
     const res = await runTranslation(req, provider, fakeStore([]))
@@ -94,6 +114,9 @@ describe('runTranslation — rotation + auto-remove (D4)', () => {
       id: 'gemini',
       async translate() {
         throw new Error('boom')
+      },
+      async listModels(): Promise<ModelInfo[]> {
+        return []
       },
     }
     const res = await runTranslation(req, provider, fakeStore(['k0']))

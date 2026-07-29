@@ -8,15 +8,26 @@ vi.mock('electron', () => ({
   app: { getPath: () => '/tmp' },
 }))
 
-const ok: Result<SettingsData> = { ok: true, data: { activeProvider: 'gemini', providers: [] } }
+const ok: Result<SettingsData> = {
+  ok: true,
+  data: { activeProvider: 'gemini', providers: [], defaultContext: 'general', defaultTone: 'neutral' },
+}
 const addKey = vi.fn(() => ok)
 const removeKey = vi.fn(() => ok)
 const setActiveProvider = vi.fn(() => ok)
+const syncModels = vi.fn(() => Promise.resolve(ok))
+const setModelEnabled = vi.fn(() => ok)
+const setDefaultModel = vi.fn(() => ok)
+const setDefaults = vi.fn(() => ok)
 vi.mock('../services/settings', () => ({
   getSettings: () => ok,
   addKey: (...a: unknown[]) => addKey(...(a as [])),
   removeKey: (...a: unknown[]) => removeKey(...(a as [])),
   setActiveProvider: (...a: unknown[]) => setActiveProvider(...(a as [])),
+  syncModels: (...a: unknown[]) => syncModels(...(a as [])),
+  setModelEnabled: (...a: unknown[]) => setModelEnabled(...(a as [])),
+  setDefaultModel: (...a: unknown[]) => setDefaultModel(...(a as [])),
+  setDefaults: (...a: unknown[]) => setDefaults(...(a as [])),
 }))
 
 import { registerSettingsIpc } from './settings'
@@ -64,5 +75,36 @@ describe('settings IPC validation (invariant 3)', () => {
     expect(removeKey).toHaveBeenCalledWith('openai', 0)
     invoke(IPC.settingsSetActiveProvider, 'claude')
     expect(setActiveProvider).toHaveBeenCalledWith('claude')
+  })
+
+  it('sync-models rejects an unknown provider and delegates a valid one', () => {
+    expect(invoke(IPC.settingsSyncModels, 'deepl').ok).toBe(false)
+    expect(syncModels).not.toHaveBeenCalled()
+    invoke(IPC.settingsSyncModels, 'gemini')
+    expect(syncModels).toHaveBeenCalledWith('gemini')
+  })
+
+  it('set-model-enabled validates provider, non-empty modelId, and boolean enabled', () => {
+    expect(invoke(IPC.settingsSetModelEnabled, 'deepl', 'm', true).ok).toBe(false)
+    expect(invoke(IPC.settingsSetModelEnabled, 'gemini', '', true).ok).toBe(false)
+    expect(invoke(IPC.settingsSetModelEnabled, 'gemini', 'm', 'yes').ok).toBe(false)
+    expect(setModelEnabled).not.toHaveBeenCalled()
+    invoke(IPC.settingsSetModelEnabled, 'gemini', 'gemini-flash-latest', false)
+    expect(setModelEnabled).toHaveBeenCalledWith('gemini', 'gemini-flash-latest', false)
+  })
+
+  it('set-default-model requires a non-empty modelId', () => {
+    expect(invoke(IPC.settingsSetDefaultModel, 'gemini', '').ok).toBe(false)
+    expect(setDefaultModel).not.toHaveBeenCalled()
+    invoke(IPC.settingsSetDefaultModel, 'openai', 'gpt-4o-mini')
+    expect(setDefaultModel).toHaveBeenCalledWith('openai', 'gpt-4o-mini')
+  })
+
+  it('set-defaults rejects unknown context/tone and delegates valid values', () => {
+    expect(invoke(IPC.settingsSetDefaults, 'legal', 'neutral').ok).toBe(false)
+    expect(invoke(IPC.settingsSetDefaults, 'general', 'sarcastic').ok).toBe(false)
+    expect(setDefaults).not.toHaveBeenCalled()
+    invoke(IPC.settingsSetDefaults, 'it', 'polite')
+    expect(setDefaults).toHaveBeenCalledWith('it', 'polite')
   })
 })

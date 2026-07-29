@@ -5,7 +5,15 @@ vi.mock('electron', () => ({ ipcMain: { handle: vi.fn() }, app: { getPath: () =>
 
 import { isTranslateRequest } from './translate'
 
-const valid = { text: 'hi', from: 'auto', to: 'vi', context: 'general', tone: 'neutral' }
+const valid = {
+  text: 'hi',
+  from: 'auto',
+  to: 'vi',
+  context: 'general',
+  tone: 'neutral',
+  provider: 'gemini',
+  model: 'gemini-flash-latest',
+}
 
 describe('isTranslateRequest (IPC input validation)', () => {
   it('accepts a well-formed request', () => {
@@ -26,6 +34,13 @@ describe('isTranslateRequest (IPC input validation)', () => {
     expect(isTranslateRequest({ ...valid, context: 'legal' })).toBe(false)
     expect(isTranslateRequest({ ...valid, tone: 'sarcastic' })).toBe(false)
     expect(isTranslateRequest({ ...valid, context: undefined })).toBe(false)
+  })
+
+  it('rejects an unknown provider or empty/non-string model (DJ7 shape)', () => {
+    expect(isTranslateRequest({ ...valid, provider: 'deepl' })).toBe(false)
+    expect(isTranslateRequest({ ...valid, model: '' })).toBe(false)
+    expect(isTranslateRequest({ ...valid, model: 123 })).toBe(false)
+    expect(isTranslateRequest({ ...valid, model: undefined })).toBe(false)
   })
 
   it('rejects missing fields', () => {

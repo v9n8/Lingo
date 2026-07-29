@@ -8,7 +8,22 @@ let dir: string
 let configPath: string
 vi.mock('./paths', () => ({ configFilePath: () => configPath }))
 
-import { addKey, getActiveProvider, getKeys, getMetadata, removeKeyAt, setActiveProvider } from './key-store'
+import {
+  addKey,
+  getActiveProvider,
+  getDefaultModel,
+  getDefaults,
+  getKeys,
+  getMetadata,
+  getModels,
+  isModelAllowed,
+  removeKeyAt,
+  setActiveProvider,
+  setDefaultModel,
+  setDefaults,
+  setModelEnabled,
+  setModels,
+} from './key-store'
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'v9n8-'))
@@ -61,5 +76,73 @@ describe('key-store (AC-005, AC-010)', () => {
     expect(getActiveProvider()).toBe('gemini')
     expect(getKeys('gemini')).toEqual([])
     expect(JSON.stringify(getMetadata())).not.toContain('legacy-key')
+  })
+})
+
+describe('key-store — model sync & defaults (AC-033/034/035/043/044/AC-038)', () => {
+  it('AC-043: a pre-Epic-J config (no model fields) loads with empty models + safe defaults', () => {
+    writeFileSync(configPath, JSON.stringify({ activeProvider: 'claude', providers: { gemini: ['k'], claude: [], openai: [] } }))
+    expect(getModels('gemini')).toEqual([])
+    expect(getDefaultModel('gemini')).toBeNull()
+    expect(getDefaults()).toEqual({ context: 'general', tone: 'neutral' })
+  })
+
+  it('AC-033: setModels persists metadata; new models default enabled', () => {
+    setModels('gemini', [{ id: 'a', displayName: 'A' }, { id: 'b', displayName: 'B' }])
+    expect(getModels('gemini').map((m) => ({ id: m.id, enabled: m.enabled }))).toEqual([
+      { id: 'a', enabled: true },
+      { id: 'b', enabled: true },
+    ])
+  })
+
+  it('re-sync preserves prior enabled flags by id and drops removed models', () => {
+    setModels('gemini', [{ id: 'a', displayName: 'A' }, { id: 'b', displayName: 'B' }])
+    setModelEnabled('gemini', 'b', false)
+    setModels('gemini', [{ id: 'b', displayName: 'B2' }, { id: 'c', displayName: 'C' }])
+    const models = getModels('gemini')
+    expect(models.map((m) => m.id)).toEqual(['b', 'c']) // 'a' dropped
+    expect(models.find((m) => m.id === 'b')?.enabled).toBe(false) // flag preserved
+    expect(models.find((m) => m.id === 'c')?.enabled).toBe(true) // new default-enabled
+  })
+
+  it('AC-034: setDefaultModel persists and getMetadata exposes it per provider', () => {
+    setModels('openai', [{ id: 'gpt-x', displayName: 'GPT X' }])
+    setDefaultModel('openai', 'gpt-x')
+    const openai = getMetadata().providers.find((p) => p.provider === 'openai')
+    expect(openai?.defaultModel).toBe('gpt-x')
+  })
+
+  it('resets defaultModel when the model disappears or is disabled on re-sync', () => {
+    setModels('openai', [{ id: 'gpt-x', displayName: 'GPT X' }])
+    setDefaultModel('openai', 'gpt-x')
+    setModels('openai', [{ id: 'gpt-y', displayName: 'GPT Y' }]) // gpt-x gone
+    expect(getDefaultModel('openai')).toBeNull()
+  })
+
+  it('AC-035: setDefaults persists context and tone', () => {
+    setDefaults('it', 'polite')
+    expect(getDefaults()).toEqual({ context: 'it', tone: 'polite' })
+    expect(getMetadata().defaultContext).toBe('it')
+    expect(getMetadata().defaultTone).toBe('polite')
+  })
+
+  it('AC-038: isModelAllowed rejects unknown/`../` models and only accepts the enabled set', () => {
+    // Unsynced provider: only the DEFAULT_MODELS fallback is accepted (DJ6).
+    expect(isModelAllowed('gemini', 'gemini-flash-latest')).toBe(true)
+    expect(isModelAllowed('gemini', '../evil')).toBe(false)
+    expect(isModelAllowed('gemini', 'anything-else')).toBe(false)
+
+    // After sync, only enabled synced ids are accepted.
+    setModels('gemini', [{ id: 'a', displayName: 'A' }, { id: 'b', displayName: 'B' }])
+    setModelEnabled('gemini', 'b', false)
+    expect(isModelAllowed('gemini', 'a')).toBe(true)
+    expect(isModelAllowed('gemini', 'b')).toBe(false) // disabled
+    expect(isModelAllowed('gemini', 'gemini-flash-latest')).toBe(false) // not the fallback anymore
+  })
+
+  it('AC-040: serialized metadata never contains a key value alongside models', () => {
+    addKey('gemini', 'sk-supersecret')
+    setModels('gemini', [{ id: 'a', displayName: 'A' }])
+    expect(JSON.stringify(getMetadata())).not.toContain('sk-supersecret')
   })
 })

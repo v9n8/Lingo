@@ -9,6 +9,7 @@ describe('buildTranslatePrompt (AC-002 — context + tone reach the provider)', 
       to: 'vi',
       context: 'it',
       tone: 'polite',
+      model: 'gemini-flash-latest',
     })
     expect(prompt).toContain('IT / Technical')
     expect(prompt).toContain('Polite')
@@ -17,7 +18,7 @@ describe('buildTranslatePrompt (AC-002 — context + tone reach the provider)', 
   })
 
   it('names an explicit source language when not auto', () => {
-    const prompt = buildTranslatePrompt({ text: 'hi', from: 'en', to: 'vi', context: 'general', tone: 'neutral' })
+    const prompt = buildTranslatePrompt({ text: 'hi', from: 'en', to: 'vi', context: 'general', tone: 'neutral', model: 'gemini-flash-latest' })
     expect(prompt).toContain('source language "en"')
   })
 })
