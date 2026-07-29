@@ -4,10 +4,12 @@ import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { registerIpc } from './ipc'
 
 /**
- * Content-Security-Policy. Production is strict (no unsafe-inline/eval;
- * connect-src self only — main does all networking, so the renderer never needs
- * to reach the translate host). Dev relaxes just enough for Vite HMR (inline
- * styles + ws). See security.md invariant 6.
+ * Content-Security-Policy. Production is strict (no unsafe-inline/eval).
+ * `connect-src 'self'` is deliberate (plan Q5=A, AC-030): every provider call
+ * goes through main's Node fetch, gated by ALLOWED_ORIGINS (invariant 7), so
+ * the renderer never reaches a provider host directly. Adding provider hosts
+ * here would only widen the renderer's reach and weaken the trust boundary.
+ * Dev relaxes just enough for Vite HMR (inline styles + ws). See invariant 6.
  */
 function contentSecurityPolicy(): string {
   const base = [
