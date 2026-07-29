@@ -1,24 +1,31 @@
 <script setup lang="ts">
 import { onMounted, reactive } from 'vue'
 import { LANGUAGES } from '@shared/types'
+import { CONTEXTS, DEFAULT_CONTEXT, DEFAULT_TONE, TONES } from '@shared/providers'
 import { useTranslate } from '@/composables/use-translate'
 import { useSettingsStore } from '@/stores/settings.store'
 
 const settings = useSettingsStore()
-const { result, error, loading, translate } = useTranslate()
+const { result, detectedLanguage, error, loading, translate } = useTranslate()
 
-const form = reactive({ text: '', from: 'auto', to: 'en' })
+const form = reactive({ text: '', from: 'auto', to: 'vi', context: DEFAULT_CONTEXT, tone: DEFAULT_TONE })
 
 onMounted(() => settings.refresh())
 
 function onTranslate(): void {
-  void translate({ text: form.text, from: form.from, to: form.to })
+  void translate({
+    text: form.text,
+    from: form.from,
+    to: form.to,
+    context: form.context,
+    tone: form.tone,
+  })
 }
 </script>
 
 <template>
   <div class="mx-auto flex max-w-3xl flex-col gap-3">
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <select
         v-model="form.from"
         class="rounded-md border border-border bg-surface px-2 py-1 text-sm"
@@ -44,6 +51,31 @@ function onTranslate(): void {
           {{ l.label }}
         </option>
       </select>
+
+      <select
+        v-model="form.context"
+        class="rounded-md border border-border bg-surface px-2 py-1 text-sm"
+      >
+        <option
+          v-for="c in CONTEXTS"
+          :key="c.id"
+          :value="c.id"
+        >
+          {{ c.label }}
+        </option>
+      </select>
+      <select
+        v-model="form.tone"
+        class="rounded-md border border-border bg-surface px-2 py-1 text-sm"
+      >
+        <option
+          v-for="t in TONES"
+          :key="t.id"
+          :value="t.id"
+        >
+          {{ t.label }}
+        </option>
+      </select>
     </div>
 
     <textarea
@@ -62,7 +94,7 @@ function onTranslate(): void {
         {{ loading ? 'Translating…' : 'Translate' }}
       </button>
       <RouterLink
-        v-if="!settings.hasApiKey"
+        v-if="!settings.hasActiveKey"
         to="/settings"
         class="text-sm text-danger"
       >
@@ -78,9 +110,17 @@ function onTranslate(): void {
     </p>
     <div
       v-else-if="result"
-      class="min-h-24 whitespace-pre-wrap rounded-md border border-border bg-surface p-3 text-sm"
+      class="flex flex-col gap-1"
     >
-      {{ result }}
+      <span
+        v-if="detectedLanguage"
+        class="text-xs text-muted"
+      >
+        Detected source language: {{ detectedLanguage }}
+      </span>
+      <div class="min-h-24 whitespace-pre-wrap rounded-md border border-border bg-surface p-3 text-sm">
+        {{ result }}
+      </div>
     </div>
   </div>
 </template>
