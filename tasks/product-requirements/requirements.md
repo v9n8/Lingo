@@ -1,0 +1,218 @@
+# Requirements — product-requirements (v9n8Lingo Product Scope)
+
+> STATUS: **FINALIZED — decisions locked (D1–D7).** Tài liệu ở mức product (nhiều epic). Toàn bộ Open questions đã được user trả lời và ghi ở mục `Locked decisions`. AC-ID từ đây là **immutable traceability anchor** — không đổi số. Giao hàng theo phase; mỗi epic P0 tách thành một `tasks/<slug>/` riêng để TL thiết kế.
+>
+> **MVP (P0) = Epic A/E/F (dịch text tĩnh + context + tone) + Epic G (quản lý API key đa provider).** Các epic B/C/D/H/I + INFRA `.lingo` + IDEA-* là **[BACKLOG] P1/P2**, viết AC đủ rõ để mở rộng dần nhưng **chưa implement ở MVP**.
+
+## Locked decisions (chốt bởi user — thay thế Assumptions/Open questions)
+- **D1 (Phân kỳ)**: MVP = **P0** gồm Epic **A/E/F** (dịch text tĩnh + context IT/general + tone lịch sự/xin lỗi/cảm ơn) và Epic **G** (quản lý key đa provider). Các epic còn lại giữ trong doc dưới nhãn `[BACKLOG]` P1/P2, mở rộng dần.
+- **D2 (OS)**: **macOS-first** — target duy nhất cho MVP. Các epic phụ thuộc OS (D meeting audio, H dịch ngoài app) là macOS-first, Windows/Linux backlog.
+- **D3 (Media nặng)**: STT (meeting), OCR (ảnh), hiểu tài liệu dùng **API cloud của chính provider** (Gemini/OpenAI multimodal + speech). Không nhúng lib offline nặng; giữ ràng buộc no-BE/no-DB. (Parse cấu trúc `.docx/.pdf` để trích text vẫn có thể dùng lib local trước khi gửi provider.)
+- **D4 (Key hết hiệu lực → auto-remove)**: **Chỉ** auto-xóa key khi **401/403** hoặc **quota vĩnh viễn (không phục hồi)**. **429 (rate limit) và 5xx KHÔNG xóa** — chỉ retry/chuyển tạm sang key kế. Xem AC-007 (xóa) vs AC-008 (không xóa).
+- **D5 (Shortcut dịch ngoài app)**: **Global shortcut cấu hình được trong Settings** (người dùng tự đặt, gợi ý mặc định `Ctrl+Shift+T`) + đọc **clipboard selection**. KHÔNG dùng phím `Shift` đơn lẻ. [BACKLOG P1]
+- **D6 (Audio meeting)**: dùng **`getDisplayMedia`** (chia sẻ tab/cửa sổ để lấy audio), không bắt system loopback toàn cục. [BACKLOG P1/P2]
+- **D7 (Vị trí `.lingo`)**: đặt dưới **`app.getPath('userData')`** (chuẩn Electron — an toàn, không cần quyền ghi Desktop, đồng nhất với `config.json` hiện có ở `src/main/config/paths.ts:5-7`). Bỏ tham chiếu project mẫu `awog`. Mọi path resolve + confine trong **main** (invariant 5), renderer không cung cấp path.
+
+## Context
+- Issue: none (product-level analysis từ request trực tiếp của user).
+- Process(es) touched: **main / preload / renderer / shared** (toàn bộ).
+- Trust boundary — mọi việc đặc quyền chạy trong **main** sau IPC đã validate:
+  - Gọi AI provider (Gemini / Claude / OpenAI) — network egress, chỉ tới host allowlisted (invariant 7).
+  - Đọc/ghi file: config API key + thư mục `.lingo` (session, report) — path confinement (invariant 5).
+  - Đọc API key từ config — secret không bao giờ qua IPC sang renderer (invariant 4).
+  - Bắt âm thanh hệ thống / STT cho meeting — nguồn media do main điều phối.
+  - Global shortcut / dịch ngoài app — đăng ký ở main.
+- Scaffold hiện có (cite verbatim, để không dựng lại từ trí nhớ):
+  - IPC channels: `translate:run`, `settings:get`, `settings:set-api-key` — `src/shared/ipc.ts:5-9`.
+  - Error codes: `INVALID_INPUT | MISSING_API_KEY | TRANSLATE_FAILED | CONFIG_WRITE_FAILED` — `src/shared/ipc.ts:12-16`.
+  - Envelope `Result<T> = {ok:true;data:T} | {ok:false;error:IpcError}` — `src/shared/ipc.ts:18-24`.
+  - `MAX_TRANSLATE_TEXT = 5000` — `src/shared/ipc.ts:26`.
+  - Preload surface: `translate / getSettings / setApiKey` trên `window.api` — `src/preload/index.ts:8-14`, `src/shared/ipc.ts:50-54`.
+  - API key model hiện tại: **một** key duy nhất trong `<userData>/config.json`, `SettingsData { hasApiKey }` — `src/main/config/api-key.ts:8-38`, `src/shared/ipc.ts:41-43`, `src/main/config/paths.ts:5-7`.
+  - `safeJoin()` path-confinement helper đã có nhưng **chưa dùng** — `src/main/config/paths.ts:14-21`.
+  - Provider adapter hiện là **placeholder** (`https://api.example-translate.com`) — `src/main/adapters/translate-api.ts:9`.
+  - Routes hiện có: `/` → TranslateView, `/settings` → SettingsView — `src/renderer/src/router/index.ts:7-10`.
+  - Không có SDK dịch, không có thư viện audio/STT/OCR, không có DB — `package.json`.
+
+## Problem
+Người dùng cần một công cụ dịch đa năng, local-first, hoạt động xuyên suốt luồng làm việc: dịch nhanh text/ảnh/tài liệu, dịch meeting online real-time có phân biệt người nói và xem lại được, dịch ngay cả khi đang ở app khác, cùng kiểm tra ngữ pháp — tất cả điều chỉnh được theo **ngữ cảnh** (IT, thông thường…) và **văn phong** (lịch sự, xin lỗi, cảm ơn…). App phải giữ nguyên ràng buộc kiến trúc: không backend, không database; chỉ file local (`config.json` + thư mục `.lingo`). Scaffold hiện tại mới đáp ứng dịch text tĩnh cơ bản với một API key duy nhất và một provider placeholder.
+
+## Epics & priority (chốt)
+| Epic | Nội dung | Ưu tiên |
+|---|---|---|
+| A | Dịch text tĩnh (detect/chỉ định nguồn, đích mặc định `vi`, chọn context + tone) | **P0 — MVP** |
+| E | Ngữ cảnh dịch (IT, thông thường=default, …) | **P0 — MVP** (chung với A) |
+| F | Văn phong dịch (lịch sự, xin lỗi, cảm ơn, …) | **P0 — MVP** (chung với A) |
+| G | Quản lý API key đa provider (array key/provider, dùng key đầu, auto-remove khi 401/403/quota vĩnh viễn) | **P0 — MVP** |
+| I | Kiểm tra ngữ pháp (input + output, theo context + tone) | P1 [BACKLOG] |
+| C | Dịch tài liệu (giữ format, bảo vệ keyword) | P1 [BACKLOG] |
+| B | Dịch ảnh (multi-upload, xử lý tuần tự, overlay + tooltip gốc) | P1 [BACKLOG] |
+| H | Dịch ngoài app (global shortcut cấu hình được + selection, macOS-first) | P1 [BACKLOG] |
+| INFRA | Thư mục `.lingo` dưới `userData`, lưu session/report dạng file | P1 [BACKLOG] (nền cho D) |
+| D | Dịch meeting real-time (getDisplayMedia, live, diarization, session, report, macOS-first) | P2 [BACKLOG] |
+
+## Assumptions còn lại (không thuộc D1–D7, giữ mặc định — TL xác nhận khi vào từng epic backlog)
+- **A5**: Xuất report meeting P1 là **Markdown**; PDF/DOCX để sau. [BACKLOG]
+- **A6**: Định dạng tài liệu hỗ trợ: `.txt`, `.md`, `.docx`, `.pdf` (đọc text-based; PDF scan cần OCR — coi như ảnh). [BACKLOG]
+- **A9**: "Phân biệt người nói" (diarization) là **best-effort**: gán nhãn Speaker 1/2/… theo khả năng provider hoặc heuristic; không cam kết độ chính xác định danh. [BACKLOG]
+- **A10**: Không có DB — session/report/lịch sử lưu dưới dạng **file JSON/Markdown trong `.lingo`** (dưới `userData`, theo D7), do main đọc/ghi với path confinement. [BACKLOG]
+
+> Các giả định A1–A4, A7, A8 trước đây đã được chốt thành **D1–D7** ở mục Locked decisions.
+
+## User Stories
+- US-1: Là người dùng, tôi muốn dán/nhập text và nhận bản dịch (tự phát hiện hoặc chỉ định ngôn ngữ nguồn, đích mặc định tiếng Việt) để dịch nhanh.
+- US-2: Là người dùng, tôi muốn chọn **ngữ cảnh** (IT/thông thường) và **văn phong** (lịch sự/xin lỗi/cảm ơn) để bản dịch đúng sắc thái.
+- US-3: Là người dùng, tôi muốn khai báo nhiều API key cho từng provider (Gemini/Claude/OpenAI) và hệ thống tự xoay key khi một key hết hiệu lực, để không gián đoạn.
+- US-4: Là người dùng, tôi muốn kiểm tra ngữ pháp cho cả input và output (theo context + tone) và thấy đề xuất sửa.
+- US-5: Là người dùng, tôi muốn dịch tài liệu mà vẫn giữ format và không dịch nhầm keyword kỹ thuật.
+- US-6: Là người dùng, tôi muốn upload nhiều ảnh, xem bản dịch overlay ngay trên ảnh, hover để thấy text gốc.
+- US-7: Là người dùng, tôi muốn bôi đen text ở app khác rồi dịch nhanh bằng shortcut mà không rời việc.
+- US-8: Là người dùng, tôi muốn bật chế độ dịch meeting real-time, thấy phụ đề dịch trực tiếp có phân biệt người nói.
+- US-9: Là người dùng, tôi muốn mỗi meeting là một session (rename/pin), có tổng hợp nội dung và xuất report theo ngôn ngữ chọn để xem lại.
+
+## Functional Requirements
+
+### Epic A/E/F — Static text translation + context + tone (P0)
+- FR-A1: Renderer cho chọn ngôn ngữ **nguồn** gồm `auto` (detect) hoặc một mã trong danh sách; mặc định `auto`.
+- FR-A2: Ngôn ngữ **đích** mặc định là `vi` (Vietnamese); người dùng đổi được.
+- FR-A3: Người dùng chọn **context** (mặc định `general`, có `it`, mở rộng được) và **tone** (mặc định `neutral`, có `polite`, `apology`, `thanks`, mở rộng được). Context/tone áp cho cả A, B, C, D, I.
+- FR-A4: Main gửi context + tone tới provider (qua prompt) và trả bản dịch; nguồn `auto` phải kèm ngôn ngữ đã phát hiện trong kết quả.
+- FR-E1: Danh sách context là hằng số tập trung (`src/shared/`), không hardcode rải rác — thêm context mới ở một chỗ.
+- FR-F1: Danh sách tone tập trung tương tự.
+
+### Epic G — Multi-provider API key management (P0)
+- FR-G1: Config lưu **mỗi provider một mảng key**: `{ gemini: string[], claude: string[], openai: string[] }` trong file local (kế thừa `<userData>/config.json` hoặc file trong `.lingo` — TL chốt).
+- FR-G2: Người dùng chọn provider đang active; hệ thống dùng **key đầu tiên** của provider đó.
+- FR-G3: Khi một key được xác định **hết hiệu lực** (D4: 401/403 hoặc quota vĩnh viễn), main **xóa key đó khỏi mảng** và tự dùng key kế tiếp; lỗi tạm thời (429/5xx) **không** xóa key. Nếu hết key → lỗi có code riêng (new, TL đặt tên, vd `ALL_KEYS_EXHAUSTED`).
+- FR-G4: Renderer chỉ thấy **metadata** (provider, số lượng key, có/không key, có thể mask 4 ký tự cuối) — **không bao giờ nhận giá trị key** (mở rộng model `SettingsData { hasApiKey }` hiện tại — `src/shared/ipc.ts:41-43`).
+- FR-G5: Thêm/xóa key và đổi provider active đều qua IPC validate ở main (mở rộng `settings:set-api-key` hiện tại — `src/main/ipc/settings.ts:6-15`).
+- FR-G6: Provider adapter placeholder hiện tại (`src/main/adapters/translate-api.ts:9`) được thay bằng adapter thực cho từng provider; mỗi provider có host allowlisted riêng trong `connect-src` CSP và `ALLOWED_ORIGINS`.
+
+### Epic I — Grammar check (P1)
+- FR-I1: Có nút "Check grammar" áp cho **cả ô input và ô output** của màn dịch tĩnh.
+- FR-I2: Kiểm tra theo **context + tone** đang chọn; kết quả gồm danh sách lỗi (vị trí/đoạn sai) + **đề xuất sửa**.
+- FR-I3: Hiển thị lỗi rõ ràng (highlight/list) và cho phép áp dụng đề xuất vào ô tương ứng.
+
+### Epic C — Document translation (P1)
+- FR-C1: Người dùng chọn 1 file tài liệu (`.txt/.md/.docx/.pdf` text-based); main đọc file (path do main chọn qua dialog, hoặc confine bằng `safeJoin` — `src/main/config/paths.ts:14-21`).
+- FR-C2: Bản dịch **giữ nguyên cấu trúc/format** ở mức khả thi (đoạn, heading, danh sách…).
+- FR-C3: **Không dịch** các keyword bảo vệ (glossary/thuật ngữ) để giữ ngữ cảnh; danh sách keyword bảo vệ suy ra từ context (vd IT) và/hoặc user tự khai.
+- FR-C4: Cho phép tải file kết quả về (đường dẫn do main quản lý, ghi trong `.lingo` hoặc dialog save).
+
+### Epic B — Image translation (P1)
+- FR-B1: Người dùng **upload nhiều ảnh cùng lúc**; hệ thống xử lý **tuần tự**, phản hồi từng ảnh khi xong (không chặn cả lô).
+- FR-B2: Với mỗi ảnh, main OCR + dịch, trả về các vùng text (bbox + text gốc + text dịch).
+- FR-B3: Renderer **overlay text dịch trực tiếp lên ảnh** đúng vị trí; **hover vào vùng dịch hiện tooltip text gốc**.
+- FR-B4: Trạng thái từng ảnh hiển thị (đang xử lý / xong / lỗi) độc lập.
+
+### Epic H — Translate outside the app (P1 [BACKLOG], macOS-first)
+- FR-H1: Khi app đang chạy (kể cả ở background), một **global shortcut cấu hình được** (D5, mặc định gợi ý `Ctrl+Shift+T`) kích hoạt dịch nhanh nội dung đang bôi đen (qua clipboard selection).
+- FR-H2: Kết quả dịch hiện ở popup/overlay nhẹ, dùng context + tone + cặp ngôn ngữ hiện hành.
+- FR-H3: Shortcut đăng ký/gỡ ở main; cấu hình được trong Settings.
+
+### Epic D — Real-time meeting translation (P2)
+- FR-D1: Người dùng bật "Meeting mode"; app thu audio (A4: `getDisplayMedia` tab/cửa sổ) và **dịch real-time**, hiển thị phụ đề trực tiếp.
+- FR-D2: Phụ đề **phân biệt người nói** (best-effort, gán nhãn Speaker N — A9).
+- FR-D3: Toàn bộ nội dung được **tổng hợp** thành transcript + summary chạy dần.
+- FR-D4: Mỗi meeting là một **session**: rename, pin, xem lại; lưu file trong `.lingo`.
+- FR-D5: Khi kết thúc, tạo **report** cho phép **chọn ngôn ngữ export**; xuất ra file (A5: Markdown P0).
+- FR-D6: Session/report lưu và đọc lại từ `.lingo` qua main (path confinement).
+
+### INFRA — Local storage `.lingo` (P1 [BACKLOG], nền tảng cho D)
+- FR-N1: App tạo/khởi tạo thư mục **`.lingo`** dưới **`app.getPath('userData')`** (D7) để lưu session, report, và các artefact khác.
+- FR-N2: Mọi truy cập file trong `.lingo` chạy ở main, **confine bằng `safeJoin`** (`src/main/config/paths.ts:14-21`); renderer không tự đặt path tuyệt đối hay dùng `..`.
+
+## Non-Functional Requirements
+- NFR-1 (Security): Tất cả 8 invariant trong `security.md` giữ nguyên cho mọi window/IPC mới. Không tắt `contextIsolation`/`sandbox`, không expose raw `ipcRenderer`.
+- NFR-2 (Secret): Không API key nào (mọi provider) qua IPC sang renderer, không vào bundle/DOM/log (invariant 4).
+- NFR-3 (SSRF): Outbound chỉ tới host allowlisted của từng provider; `connect-src` CSP cập nhật đúng danh sách host thực (invariant 7). Không fetch URL do renderer cung cấp.
+- NFR-4 (Path): Mọi path fs từ renderer bị confine (invariant 5); từ chối `..`/absolute.
+- NFR-5 (Error envelope): Mọi IPC trả `Result<T>`; lỗi có `code` ổn định, message generic, không lộ stack/đường dẫn/secret. Codes mới (OCR/STT/DOC/keys) phải khai báo tập trung ở `src/shared/ipc.ts` (hiện có 4 code — `:12-16`).
+- NFR-6 (No DB): Không thêm database/server. Chỉ file local (`config.json`, `.lingo`).
+- NFR-7 (Theming): UI dùng Tailwind token + `useTheme()`; không hardcode hex.
+- NFR-8 (No dynamic exec / no v-html): Không render HTML không tin cậy từ API/OCR; overlay ảnh và report render an toàn (invariant 8).
+- NFR-9 (Privacy): Text/audio/ảnh gửi lên cloud provider là dữ liệu nhạy cảm — không log nội dung đầy đủ; cân nhắc cảnh báo người dùng dữ liệu rời máy (liên quan Open questions).
+- NFR-10 (Perf): Dịch ảnh xử lý tuần tự phải stream kết quả từng ảnh (FR-B1); meeting real-time cần độ trễ phụ đề ở mức "gần thời gian thực" — ngưỡng cụ thể cần chốt (Open questions).
+
+## Acceptance Criteria
+
+> **MVP P0 = AC-001 … AC-010** (Epic A/E/F + Epic G). **AC-011 … AC-030 là [BACKLOG] P1/P2** — viết đủ rõ để mở rộng dần, chưa nghiệm thu ở MVP.
+
+### Epic A/E/F — MVP P0
+- AC-001: GIVEN người dùng nhập text và để nguồn = `auto`, đích = `vi` WHEN bấm Translate THEN renderer gọi `window.api` → main validate input, gọi provider, trả `{ ok:true }` kèm bản dịch **và ngôn ngữ đã phát hiện**, và kết quả hiển thị ở panel đích.
+- AC-002: GIVEN người dùng chọn context=`it`, tone=`polite` WHEN dịch một câu THEN yêu cầu gửi provider mang đúng context+tone (xác minh ở main/service test), và kết quả phản ánh sắc thái đó. `MANUAL` (cần provider thật).
+- AC-003: GIVEN input rỗng hoặc vượt `MAX_TRANSLATE_TEXT` (`src/shared/ipc.ts:26`) WHEN gọi translate THEN main trả `INVALID_INPUT` và UI báo lỗi thân thiện; provider không được gọi.
+- AC-004: GIVEN danh sách context/tone WHEN thêm một giá trị mới THEN chỉ cần sửa một hằng số tập trung ở `src/shared/`, không phải sửa nhiều component (verify bằng code review + test import).
+
+### Epic G — MVP P0
+- AC-005: GIVEN người dùng thêm 2 key cho `gemini` WHEN lưu THEN main ghi vào config dạng mảng và renderer chỉ nhận metadata (số key + provider active), **không nhận giá trị key**.
+- AC-006: GIVEN provider active=`gemini` với key[0] hợp lệ WHEN dịch THEN main dùng **key[0]** (verify qua service test với adapter giả).
+- AC-007: GIVEN key[0] trả **401/403 hoặc quota vĩnh viễn** (D4) WHEN dịch THEN main **xóa key[0]** khỏi mảng, tự dùng key[1], và request thành công. `MANUAL`/unit với adapter giả.
+- AC-008: GIVEN key[0] trả lỗi **tạm thời (429 rate-limit / 5xx)** (D4) WHEN dịch THEN main **KHÔNG xóa key** (chỉ retry/chuyển tạm theo thiết kế), key vẫn còn trong mảng sau đó.
+- AC-009: GIVEN provider active đã hết sạch key WHEN dịch THEN main trả code exhausted (new) và UI hướng dẫn thêm key; không có key nào lộ ra renderer.
+- AC-010: GIVEN bất kỳ luồng nào ở trên WHEN kiểm tra payload IPC/renderer/log THEN không nơi nào chứa giá trị API key (invariant 4).
+
+### Epic I — [BACKLOG] P1
+- AC-011: GIVEN có text ở ô input WHEN bấm "Check grammar" THEN main kiểm tra theo context+tone và trả danh sách lỗi + đề xuất; UI hiển thị được. `MANUAL` (provider thật).
+- AC-012: GIVEN có bản dịch ở ô output WHEN bấm "Check grammar" trên output THEN áp dụng cùng cơ chế cho ô output.
+- AC-013: GIVEN có đề xuất sửa WHEN người dùng chấp nhận THEN nội dung ô tương ứng được cập nhật theo đề xuất.
+
+### Epic C — [BACKLOG] P1
+- AC-014: GIVEN người dùng chọn một `.docx` WHEN dịch tài liệu THEN main đọc file (path confine/dialog), trả bản dịch **giữ cấu trúc đoạn/heading/list** ở mức khả thi. `MANUAL`.
+- AC-015: GIVEN context=`it` với glossary keyword WHEN dịch tài liệu THEN các keyword bảo vệ **không bị dịch** (verify bằng sample có keyword đã biết).
+- AC-016: GIVEN path tài liệu do renderer cung cấp có `..`/absolute escape WHEN main xử lý THEN bị `safeJoin` từ chối (`src/main/config/paths.ts:14-21`), trả lỗi validate.
+
+### Epic B — [BACKLOG] P1
+- AC-017: GIVEN người dùng upload 3 ảnh WHEN chạy dịch ảnh THEN hệ thống xử lý **tuần tự** và **hiển thị kết quả từng ảnh ngay khi ảnh đó xong** (không chờ cả lô).
+- AC-018: GIVEN một ảnh đã dịch xong WHEN hover vào vùng text dịch THEN tooltip hiện **text gốc** tương ứng vùng đó.
+- AC-019: GIVEN OCR/dịch trả về text WHEN render overlay THEN không dùng `v-html`/`innerHTML` với nội dung đó (invariant 8).
+- AC-020: GIVEN một ảnh lỗi khi xử lý WHEN các ảnh khác vẫn chạy THEN ảnh lỗi hiển thị trạng thái lỗi riêng, không làm hỏng cả lô.
+
+### Epic H — [BACKLOG] P1, macOS-first
+- AC-021: GIVEN app đang chạy nền và người dùng bôi đen text ở app khác WHEN bấm global shortcut đã cấu hình (D5) THEN app dịch nội dung selection (qua clipboard) và hiển thị kết quả popup.
+- AC-022: GIVEN Settings cho đổi shortcut WHEN người dùng đặt tổ hợp mới THEN shortcut cũ được gỡ và tổ hợp mới đăng ký ở main.
+
+### Epic D — [BACKLOG] P2, macOS-first
+- AC-023: GIVEN người dùng bật Meeting mode và chia sẻ nguồn audio qua `getDisplayMedia` (D6) WHEN có người nói THEN phụ đề dịch hiện gần thời gian thực. `MANUAL`.
+- AC-024: GIVEN nhiều người nói WHEN hiển thị transcript THEN các dòng được gán nhãn người nói khác nhau (best-effort — A9). `MANUAL`.
+- AC-025: GIVEN một meeting đang chạy WHEN kết thúc THEN tạo được session lưu trong `.lingo` với transcript + summary.
+- AC-026: GIVEN một session WHEN người dùng rename hoặc pin THEN thay đổi được lưu và phản ánh khi mở lại.
+- AC-027: GIVEN một session đã kết thúc WHEN người dùng export report và chọn ngôn ngữ đích THEN file report (Markdown, A5) được ghi vào `.lingo` bằng ngôn ngữ đã chọn.
+- AC-028: GIVEN mọi thao tác đọc/ghi session/report WHEN main thực hiện THEN path confine trong `.lingo`, renderer không đặt được path tùy ý.
+
+### INFRA — [BACKLOG] P1
+- AC-029: GIVEN app khởi động lần đầu WHEN chưa có `.lingo` THEN main tạo thư mục và app hoạt động bình thường (first-run không lỗi).
+- AC-030: GIVEN toàn bộ tính năng dùng network (áp dụng **ngay từ MVP** — Epic G gọi provider thật) WHEN chạy THEN mọi outbound request **chỉ tới host trong `ALLOWED_ORIGINS`, được assert trong main** (invariant 7); không có host lạ. Vì mọi network đi qua Node `fetch` ở main (không bị CSP renderer chi phối), renderer giữ `connect-src 'self'` — **không** thêm host provider vào CSP renderer (thêm vào sẽ làm yếu trust boundary). Xem diễn giải chốt ở `plan.md` §8 Q5.
+
+## Out of scope
+- Backend server và database (ràng buộc kiến trúc — chỉ file local).
+- Persist lịch sử dịch tĩnh dài hạn/đồng bộ đám mây (trừ session meeting trong `.lingo`).
+- Tài khoản người dùng, đăng nhập, phân quyền.
+- Dịch offline hoàn toàn (không mạng) cho A3 (media dùng cloud) — trừ khi user đổi Assumption.
+- Cross-platform Windows/Linux ở P0 (A2) — backlog.
+- Độ chính xác diarization ở mức định danh người thật (A9 chỉ best-effort).
+- Đảm bảo giữ 100% format tài liệu phức tạp (bảng lồng, layout DTP) — chỉ "ở mức khả thi".
+
+## Additional ideas / recommendations (BA đóng góp — chưa scope, chờ user chọn)
+- **IDEA-1 (Text-to-speech / phát âm)**: App định vị "language learning" nhưng scaffold không có TTS. Thêm nút phát âm bản gốc/bản dịch giúp học rất nhiều — có thể dùng Web Speech API (renderer) để không cần secret.
+- **IDEA-2 (Glossary tái sử dụng)**: Cho người dùng lưu danh sách keyword-bảo-vệ + bản dịch ưa thích trong `.lingo`, dùng chung cho A/B/C/D — mở rộng tự nhiên của FR-C3.
+- **IDEA-3 (Token/cost meter)**: Hiển thị ước lượng token/cost mỗi request theo provider — hữu ích khi xoay nhiều key.
+- **IDEA-4 (Redaction trước khi gửi cloud)**: Cảnh báo/che thông tin nhạy cảm (email, số thẻ) trước khi gửi lên provider — củng cố NFR-9.
+- **IDEA-5 (Streaming translation)**: Stream kết quả dịch/khi transcribe để giảm cảm giác trễ (đặc biệt Epic D và text dài).
+- **IDEA-6 (History nhẹ dạng file)**: Lưu vài bản dịch gần đây trong `.lingo` để tra lại — không cần DB, đúng ràng buộc.
+- **IDEA-7 (Keyboard-first UX)**: Shortcut in-app cho swap ngôn ngữ, copy kết quả, check grammar — hợp với người dịch nhiều.
+
+## Open questions — đã chốt / còn lại
+Đã chốt: OQ-1→**D1**, OQ-2→**D2**, OQ-3→**D3**, OQ-4→**D6**, OQ-6→**D5**, OQ-7→**D4**, OQ-8→**D7**.
+
+Còn lại (chỉ ảnh hưởng epic [BACKLOG], TL/user chốt khi vào epic tương ứng — **không chặn MVP**):
+- OQ-5 (→A5,A6): Định dạng export report và định dạng tài liệu đầu vào cần hỗ trợ (PDF scan/OCR?). [BACKLOG C/D]
+- OQ-9 (→NFR-9): Có cần màn hình cảnh báo/đồng ý rằng nội dung (text/ảnh/audio) sẽ gửi lên cloud provider không? (Nên cân nhắc **ngay từ MVP** vì text đã rời máy — user quyết.)
+- OQ-10 (→NFR-10): Ngưỡng độ trễ chấp nhận cho phụ đề meeting real-time (vd < 2s). [BACKLOG D]
+- OQ-11: Có đưa **IDEA-1..7** (đặc biệt TTS/phát âm) vào scope không? [BACKLOG]
+
+## Approval gate
+- ✅ User đã trả lời các Open questions cốt lõi → chốt thành **D1–D7**.
+- ✅ Phân kỳ chốt: **MVP P0 = Epic A/E/F + G (AC-001…AC-010)**; phần còn lại [BACKLOG] P1/P2.
+- ✅ Mọi AC testable (một số meeting/OCR/doc/grammar là `MANUAL` — cần provider thật).
+- **Bước tiếp theo**: user duyệt lần cuối bản FINALIZED này → tách `tasks/<slug>/` cho từng epic P0 để bàn giao TL (`/tl`). HARD-GATE: chưa bàn giao TL cho tới khi user "duyệt".
