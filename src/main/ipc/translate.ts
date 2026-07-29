@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron'
 import { IPC, MAX_TRANSLATE_TEXT } from '@shared/ipc'
 import type { Result, TranslateData, TranslateRequest } from '@shared/ipc'
+import { isContextId, isToneId } from '@shared/providers'
 import { translate } from '../services/translate'
 
 /** Type guard — every IPC arg is treated as hostile (invariant 3). Exported for tests. */
@@ -12,7 +13,9 @@ export function isTranslateRequest(x: unknown): x is TranslateRequest {
     r.text.length > 0 &&
     r.text.length <= MAX_TRANSLATE_TEXT &&
     typeof r.from === 'string' &&
-    typeof r.to === 'string'
+    typeof r.to === 'string' &&
+    isContextId(r.context) &&
+    isToneId(r.tone)
   )
 }
 
