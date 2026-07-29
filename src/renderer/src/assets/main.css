@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme tokens as RGB channels so Tailwind's <alpha-value> works. Toggled by the
+   `dark` class on <html> via useTheme(). Components use semantic tokens only —
+   no hardcoded hex anywhere (rules/coding-guide.md). */
+:root {
+  --color-surface: 255 255 255;
+  --color-foreground: 17 24 39;
+  --color-muted: 107 114 128;
+  --color-border: 229 231 235;
+  --color-primary: 37 99 235;
+  --color-danger: 220 38 38;
+}
+
+.dark {
+  --color-surface: 17 24 39;
+  --color-foreground: 243 244 246;
+  --color-muted: 156 163 175;
+  --color-border: 55 65 81;
+  --color-primary: 96 165 250;
+  --color-danger: 248 113 113;
+}
+
+body {
+  @apply bg-surface text-foreground;
+}

@@ -1,0 +1,16 @@
+appId: com.v9n8lingo.app
+productName: v9n8Lingo
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+mac:
+  target: dmg
+  category: public.app-category.education
+win:
+  target: nsis
+linux:
+  target: AppImage
+  category: Education

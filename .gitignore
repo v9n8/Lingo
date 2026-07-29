@@ -1,0 +1,10 @@
+node_modules/
+out/
+dist/
+*.log
+
+# Local secret config — the API key lives here (security.md invariant 4). Never commit.
+config.json
+*.local
+
+.DS_Store
