@@ -8,7 +8,9 @@ import type { Api } from '@shared/ipc'
 const api: Api = {
   translate: (req) => ipcRenderer.invoke(IPC.translateRun, req),
   getSettings: () => ipcRenderer.invoke(IPC.settingsGet),
-  setApiKey: (key) => ipcRenderer.invoke(IPC.settingsSetApiKey, key),
+  addKey: (provider, key) => ipcRenderer.invoke(IPC.settingsAddKey, provider, key),
+  removeKey: (provider, index) => ipcRenderer.invoke(IPC.settingsRemoveKey, provider, index),
+  setActiveProvider: (provider) => ipcRenderer.invoke(IPC.settingsSetActiveProvider, provider),
 }
 
 contextBridge.exposeInMainWorld('api', api)
