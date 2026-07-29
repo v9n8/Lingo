@@ -6,11 +6,18 @@ export interface TranslateCall {
   to: string
   context: ContextId
   tone: ToneId
+  model: string // user-chosen model, validated in main before it reaches here (AC-038)
 }
 
 export interface ProviderResult {
   translated: string
   detectedLanguage: string | null
+}
+
+/** Renderer-safe model metadata from a provider's list-models endpoint (DJ8). */
+export interface ModelInfo {
+  id: string
+  displayName: string
 }
 
 /**
@@ -32,6 +39,9 @@ export class ProviderError extends Error {
 export interface TranslationProvider {
   readonly id: Provider
   translate(call: TranslateCall, apiKey: string): Promise<ProviderResult>
+  // Lists text-capable models, filtered per DJ3. Throws ProviderError on failure
+  // so sync reuses the same D4 rotation/auto-remove as translate (DJ5).
+  listModels(apiKey: string): Promise<ModelInfo[]>
 }
 
 /**

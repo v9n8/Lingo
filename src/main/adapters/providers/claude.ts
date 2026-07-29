@@ -1,18 +1,24 @@
 import { PROVIDER_ORIGINS, assertAllowlisted } from './origins'
 import { buildTranslatePrompt, parseProviderReply } from './prompt'
 import { ProviderError, classifyHttpStatus } from './types'
-import type { ProviderResult, TranslateCall, TranslationProvider } from './types'
+import type { ModelInfo, ProviderResult, TranslateCall, TranslationProvider } from './types'
 
-// Anthropic Messages API. Endpoint/headers/model verified against the current
-// claude-api reference (Opus 4.8, anthropic-version 2023-06-01). The Messages
-// API returns content as a list of blocks; we read the first text block.
-const ENDPOINT = `${PROVIDER_ORIGINS.claude}/v1/messages`
-const MODEL = 'claude-opus-4-8'
+// Anthropic Messages + Models APIs. Endpoints/headers grounded on the current
+// Anthropic reference: Messages POST /v1/messages, Models GET /v1/models, both
+// authenticated with x-api-key + anthropic-version. The list response is
+// { data: [{ id, display_name }], ... }. The model is user-chosen (call.model),
+// validated in main; DEFAULT_MODELS.claude is the unsynced fallback (@shared, DJ6).
+const MESSAGES_ENDPOINT = `${PROVIDER_ORIGINS.claude}/v1/messages`
+const MODELS_ENDPOINT = `${PROVIDER_ORIGINS.claude}/v1/models?limit=1000`
 const ANTHROPIC_VERSION = '2023-06-01'
 const MAX_TOKENS = 2048
 
 interface AnthropicResponse {
   content?: { type?: string; text?: string }[]
+}
+
+interface AnthropicModelList {
+  data?: { id?: string; display_name?: string }[]
 }
 
 function firstText(payload: unknown): string {
@@ -23,12 +29,27 @@ function firstText(payload: unknown): string {
   return text
 }
 
+// DJ3: every model the Models API returns is treated as chat-capable.
+function toModelInfo(raw: AnthropicModelList): ModelInfo[] {
+  const models = raw.data
+  if (!Array.isArray(models)) return []
+  const out: ModelInfo[] = []
+  for (const m of models) {
+    if (typeof m?.id !== 'string') continue
+    out.push({
+      id: m.id,
+      displayName: typeof m.display_name === 'string' && m.display_name.length > 0 ? m.display_name : m.id,
+    })
+  }
+  return out
+}
+
 export const claudeProvider: TranslationProvider = {
   id: 'claude',
   async translate(call: TranslateCall, apiKey: string): Promise<ProviderResult> {
-    assertAllowlisted(ENDPOINT)
+    assertAllowlisted(MESSAGES_ENDPOINT)
 
-    const res = await fetch(ENDPOINT, {
+    const res = await fetch(MESSAGES_ENDPOINT, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -36,7 +57,7 @@ export const claudeProvider: TranslationProvider = {
         'anthropic-version': ANTHROPIC_VERSION,
       },
       body: JSON.stringify({
-        model: MODEL,
+        model: call.model,
         max_tokens: MAX_TOKENS,
         messages: [{ role: 'user', content: buildTranslatePrompt(call) }],
       }),
@@ -47,5 +68,23 @@ export const claudeProvider: TranslationProvider = {
     }
 
     return parseProviderReply(firstText(await res.json()))
+  },
+
+  async listModels(apiKey: string): Promise<ModelInfo[]> {
+    assertAllowlisted(MODELS_ENDPOINT)
+
+    const res = await fetch(MODELS_ENDPOINT, {
+      method: 'GET',
+      headers: {
+        'x-api-key': apiKey,
+        'anthropic-version': ANTHROPIC_VERSION,
+      },
+    })
+
+    if (!res.ok) {
+      throw new ProviderError(classifyHttpStatus(res.status), `Anthropic list-models responded ${res.status}`)
+    }
+
+    return toModelInfo((await res.json()) as AnthropicModelList)
   },
 }
