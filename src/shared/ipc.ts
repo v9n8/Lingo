@@ -2,18 +2,25 @@
 // A channel name + its request/response types IS the contract. See
 // .claude/rules/architecture.md and skills/ipc-contract-design.
 
+import type { ContextId, Provider, ToneId } from './providers'
+
 export const IPC = {
   translateRun: 'translate:run',
   settingsGet: 'settings:get',
-  settingsSetApiKey: 'settings:set-api-key',
+  settingsAddKey: 'settings:add-key',
+  settingsRemoveKey: 'settings:remove-key',
+  settingsSetActiveProvider: 'settings:set-active-provider',
 } as const
 
 /** Stable machine-readable error codes the renderer switches on (never the message). */
 export type ErrorCode =
   | 'INVALID_INPUT'
-  | 'MISSING_API_KEY'
-  | 'TRANSLATE_FAILED'
+  | 'MISSING_API_KEY' // active provider has zero keys at the start of the request
+  | 'TRANSLATE_FAILED' // generic/unexpected failure
   | 'CONFIG_WRITE_FAILED'
+  | 'INVALID_PROVIDER' // provider arg not in PROVIDERS
+  | 'ALL_KEYS_EXHAUSTED' // every key removed as permanently invalid during rotation
+  | 'PROVIDER_UNAVAILABLE' // every key failed with a TEMPORARY error and was kept
 
 export interface IpcError {
   code: ErrorCode
@@ -27,19 +34,41 @@ export const MAX_TRANSLATE_TEXT = 5000
 
 export interface TranslateRequest {
   text: string
-  from: string
+  from: string // 'auto' or a LANGUAGES code
   to: string
+  context: ContextId
+  tone: ToneId
 }
 
 export interface TranslateData {
   translated: string
   from: string
   to: string
+  detectedLanguage: string | null // populated when from === 'auto' (FR-A4, AC-001)
 }
 
-/** Settings exposed to the renderer — note the API key VALUE is never included. */
+/**
+ * Metadata for a single stored key. Carries NO key material (invariant 4):
+ * `index` is a stable position for removal, not derived from the key value.
+ */
+export interface KeyMetadata {
+  index: number
+  label: string
+}
+
+export interface ProviderMetadata {
+  provider: Provider
+  keyCount: number
+  keys: KeyMetadata[]
+}
+
+/**
+ * The entire settings surface exposed to the renderer — metadata only. No field
+ * carries a key value or any secret material (AC-005, AC-010).
+ */
 export interface SettingsData {
-  hasApiKey: boolean
+  activeProvider: Provider
+  providers: ProviderMetadata[]
 }
 
 /**
@@ -50,5 +79,7 @@ export interface SettingsData {
 export interface Api {
   translate(req: TranslateRequest): Promise<Result<TranslateData>>
   getSettings(): Promise<Result<SettingsData>>
-  setApiKey(key: string): Promise<Result<SettingsData>>
+  addKey(provider: Provider, key: string): Promise<Result<SettingsData>>
+  removeKey(provider: Provider, index: number): Promise<Result<SettingsData>>
+  setActiveProvider(provider: Provider): Promise<Result<SettingsData>>
 }
