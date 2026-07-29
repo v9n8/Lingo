@@ -1,5 +1,5 @@
 import type { TranslateRequest } from '@shared/ipc'
-import type { Provider } from '@shared/providers'
+import type { ContextId, Provider, ToneId } from '@shared/providers'
 
 // Thin wrappers over the preload bridge. Views/composables/stores depend on
 // THESE, never on window.api directly, and never on fetch/ipcRenderer.
@@ -9,4 +9,9 @@ export const api = {
   addKey: (provider: Provider, key: string) => window.api.addKey(provider, key),
   removeKey: (provider: Provider, index: number) => window.api.removeKey(provider, index),
   setActiveProvider: (provider: Provider) => window.api.setActiveProvider(provider),
+  syncModels: (provider: Provider) => window.api.syncModels(provider),
+  setModelEnabled: (provider: Provider, modelId: string, enabled: boolean) =>
+    window.api.setModelEnabled(provider, modelId, enabled),
+  setDefaultModel: (provider: Provider, modelId: string) => window.api.setDefaultModel(provider, modelId),
+  setDefaults: (context: ContextId, tone: ToneId) => window.api.setDefaults(context, tone),
 }

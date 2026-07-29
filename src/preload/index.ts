@@ -11,6 +11,11 @@ const api: Api = {
   addKey: (provider, key) => ipcRenderer.invoke(IPC.settingsAddKey, provider, key),
   removeKey: (provider, index) => ipcRenderer.invoke(IPC.settingsRemoveKey, provider, index),
   setActiveProvider: (provider) => ipcRenderer.invoke(IPC.settingsSetActiveProvider, provider),
+  syncModels: (provider) => ipcRenderer.invoke(IPC.settingsSyncModels, provider),
+  setModelEnabled: (provider, modelId, enabled) =>
+    ipcRenderer.invoke(IPC.settingsSetModelEnabled, provider, modelId, enabled),
+  setDefaultModel: (provider, modelId) => ipcRenderer.invoke(IPC.settingsSetDefaultModel, provider, modelId),
+  setDefaults: (context, tone) => ipcRenderer.invoke(IPC.settingsSetDefaults, context, tone),
 }
 
 contextBridge.exposeInMainWorld('api', api)
