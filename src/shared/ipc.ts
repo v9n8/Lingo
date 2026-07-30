@@ -14,6 +14,7 @@ export const IPC = {
   settingsSetModelEnabled: 'settings:set-model-enabled', // FR-J2
   settingsSetDefaultModel: 'settings:set-default-model', // FR-J3
   settingsSetDefaults: 'settings:set-defaults', // FR-J4 (context + tone)
+  grammarCheck: 'grammar:check', // FR-I7 — grammar check for input/output box
 } as const
 
 /** Stable machine-readable error codes the renderer switches on (never the message). */
@@ -26,6 +27,7 @@ export type ErrorCode =
   | 'ALL_KEYS_EXHAUSTED' // every key removed as permanently invalid during rotation
   | 'PROVIDER_UNAVAILABLE' // every key failed with a TEMPORARY error and was kept
   | 'MODEL_SYNC_FAILED' // list-models network/4xx/5xx/malformed-body failure (NFR-13, AC-041)
+  | 'GRAMMAR_CHECK_FAILED' // grammar provider network/4xx/5xx/malformed-body failure (NFR-I4, AC-056)
 
 export interface IpcError {
   code: ErrorCode
@@ -52,6 +54,27 @@ export interface TranslateData {
   from: string
   to: string
   detectedLanguage: string | null // populated when from === 'auto' (FR-A4, AC-001)
+}
+
+export interface GrammarRequest {
+  text: string
+  panel: 'input' | 'output' // routing metadata for the renderer; main does not branch on it
+  context: ContextId
+  tone: ToneId
+  provider: Provider // main uses this (like TranslateRequest), not the persisted active provider
+  model: string // re-validated in the service via isModelAllowed before use (AC-052)
+}
+
+export interface GrammarIssue {
+  segment: string // the erroneous span, verbatim from the box text
+  suggestion: string // proposed replacement
+  explanation?: string // DI-6 best-effort; omitted when the provider gives none
+  type?: string // error category, best-effort
+}
+
+export interface GrammarResult {
+  correctedText: string // whole-box corrected version ("Áp dụng tất cả" → AC-048)
+  issues: GrammarIssue[]
 }
 
 /**
@@ -108,4 +131,5 @@ export interface Api {
   setModelEnabled(provider: Provider, modelId: string, enabled: boolean): Promise<Result<SettingsData>>
   setDefaultModel(provider: Provider, modelId: string): Promise<Result<SettingsData>>
   setDefaults(context: ContextId, tone: ToneId): Promise<Result<SettingsData>>
+  checkGrammar(req: GrammarRequest): Promise<Result<GrammarResult>>
 }

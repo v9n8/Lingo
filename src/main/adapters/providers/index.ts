@@ -10,5 +10,5 @@ export const providerRegistry: Record<Provider, TranslationProvider> = {
   openai: openaiProvider,
 }
 
-export type { TranslateCall, TranslationProvider, ProviderResult, ModelInfo } from './types'
+export type { TranslateCall, GrammarCall, TranslationProvider, ProviderResult, ModelInfo } from './types'
 export { ProviderError } from './types'

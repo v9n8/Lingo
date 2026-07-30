@@ -1,7 +1,9 @@
+import type { GrammarResult } from '@shared/ipc'
 import { PROVIDER_ORIGINS, assertAllowlisted } from './origins'
-import { buildTranslatePrompt, parseProviderReply } from './prompt'
+import { buildGrammarPrompt, buildTranslatePrompt, parseGrammarReply, parseProviderReply } from './prompt'
 import { ProviderError, classifyHttpStatus } from './types'
 import type {
+  GrammarCall,
   ModelInfo,
   ProviderFailureKind,
   ProviderResult,
@@ -96,5 +98,27 @@ export const geminiProvider: TranslationProvider = {
     }
 
     return toModelInfo((await res.json()) as GeminiModelList)
+  },
+
+  async checkGrammar(call: GrammarCall, apiKey: string): Promise<GrammarResult> {
+    const endpoint = generateEndpoint(call.model)
+    assertAllowlisted(endpoint)
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-goog-api-key': apiKey, // keep the key in a header, never in the URL
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: buildGrammarPrompt(call) }] }],
+      }),
+    })
+
+    if (!res.ok) {
+      throw new ProviderError(classifyGemini(res.status, await res.text()), `Gemini responded ${res.status}`)
+    }
+
+    return parseGrammarReply(firstText(await res.json()))
   },
 }

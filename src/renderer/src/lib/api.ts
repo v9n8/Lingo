@@ -1,4 +1,4 @@
-import type { TranslateRequest } from '@shared/ipc'
+import type { GrammarRequest, TranslateRequest } from '@shared/ipc'
 import type { ContextId, Provider, ToneId } from '@shared/providers'
 
 // Thin wrappers over the preload bridge. Views/composables/stores depend on
@@ -14,4 +14,5 @@ export const api = {
     window.api.setModelEnabled(provider, modelId, enabled),
   setDefaultModel: (provider: Provider, modelId: string) => window.api.setDefaultModel(provider, modelId),
   setDefaults: (context: ContextId, tone: ToneId) => window.api.setDefaults(context, tone),
+  checkGrammar: (req: GrammarRequest) => window.api.checkGrammar(req),
 }
