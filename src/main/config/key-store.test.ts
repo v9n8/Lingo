@@ -11,6 +11,7 @@ vi.mock('./paths', () => ({ configFilePath: () => configPath }))
 import {
   addKey,
   getActiveProvider,
+  getConsent,
   getDefaultModel,
   getDefaults,
   getKeys,
@@ -19,6 +20,7 @@ import {
   isModelAllowed,
   removeKeyAt,
   setActiveProvider,
+  setConsent,
   setDefaultModel,
   setDefaults,
   setModelEnabled,
@@ -144,5 +146,30 @@ describe('key-store — model sync & defaults (AC-033/034/035/043/044/AC-038)', 
     addKey('gemini', 'sk-supersecret')
     setModels('gemini', [{ id: 'a', displayName: 'A' }])
     expect(JSON.stringify(getMetadata())).not.toContain('sk-supersecret')
+  })
+})
+
+describe('cloud-data consent (AC-071, D8)', () => {
+  it('defaults to false on first run', () => {
+    expect(getConsent()).toBe(false)
+    expect(getMetadata().consentCloud).toBe(false)
+  })
+
+  it('AC-071: a legacy config (no consent field) reads as false, not an error', () => {
+    writeFileSync(configPath, JSON.stringify({ activeProvider: 'gemini', providers: { gemini: [], claude: [], openai: [] } }))
+    expect(getConsent()).toBe(false)
+  })
+
+  it('setConsent persists as a non-secret boolean field and surfaces in metadata', () => {
+    setConsent(true)
+    expect(getConsent()).toBe(true)
+    expect(getMetadata().consentCloud).toBe(true)
+    const onDisk = JSON.parse(readFileSync(configPath, 'utf-8'))
+    expect(onDisk.consentCloud).toBe(true)
+  })
+
+  it('a non-boolean consent value in a hand-edited file is coerced to false', () => {
+    writeFileSync(configPath, JSON.stringify({ providers: { gemini: [], claude: [], openai: [] }, consentCloud: 'yes' }))
+    expect(getConsent()).toBe(false)
   })
 })

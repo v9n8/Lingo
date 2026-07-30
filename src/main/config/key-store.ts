@@ -205,6 +205,17 @@ export function setDefaultModel(provider: Provider, modelId: string): void {
   writeConfig(config)
 }
 
+/** One-time cloud-data consent (D8). A non-secret app setting, never a key value. */
+export function getConsent(): boolean {
+  return readConfig().consentCloud
+}
+
+export function setConsent(consent: boolean): void {
+  const config = readConfig()
+  config.consentCloud = consent
+  writeConfig(config)
+}
+
 export function getDefaults(): { context: ContextId; tone: ToneId } {
   const config = readConfig()
   return { context: config.defaultContext, tone: config.defaultTone }
