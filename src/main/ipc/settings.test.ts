@@ -19,6 +19,7 @@ const syncModels = vi.fn(() => Promise.resolve(ok))
 const setModelEnabled = vi.fn(() => ok)
 const setDefaultModel = vi.fn(() => ok)
 const setDefaults = vi.fn(() => ok)
+const setConsent = vi.fn(() => ok)
 vi.mock('../services/settings', () => ({
   getSettings: () => ok,
   addKey: (...a: unknown[]) => addKey(...(a as [])),
@@ -28,6 +29,7 @@ vi.mock('../services/settings', () => ({
   setModelEnabled: (...a: unknown[]) => setModelEnabled(...(a as [])),
   setDefaultModel: (...a: unknown[]) => setDefaultModel(...(a as [])),
   setDefaults: (...a: unknown[]) => setDefaults(...(a as [])),
+  setConsent: (...a: unknown[]) => setConsent(...(a as [])),
 }))
 
 import { registerSettingsIpc } from './settings'
@@ -106,5 +108,13 @@ describe('settings IPC validation (invariant 3)', () => {
     expect(setDefaults).not.toHaveBeenCalled()
     invoke(IPC.settingsSetDefaults, 'it', 'polite')
     expect(setDefaults).toHaveBeenCalledWith('it', 'polite')
+  })
+
+  it('set-consent rejects a non-boolean and delegates a boolean (AC-071)', () => {
+    expect(invoke(IPC.settingsSetConsent, 'yes').ok).toBe(false)
+    expect(invoke(IPC.settingsSetConsent, 1).ok).toBe(false)
+    expect(setConsent).not.toHaveBeenCalled()
+    invoke(IPC.settingsSetConsent, true)
+    expect(setConsent).toHaveBeenCalledWith(true)
   })
 })

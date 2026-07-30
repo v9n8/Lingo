@@ -78,3 +78,8 @@ export function setDefaultModel(provider: Provider, modelId: string): Result<Set
 export function setDefaults(context: ContextId, tone: ToneId): Result<SettingsData> {
   return persist(() => keyStore.setDefaults(context, tone))
 }
+
+/** Persist the one-time cloud-data consent flag (D8, AC-071). Non-secret setting. */
+export function setConsent(consent: boolean): Result<SettingsData> {
+  return persist(() => keyStore.setConsent(consent))
+}
