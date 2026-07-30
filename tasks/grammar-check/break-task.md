@@ -42,6 +42,36 @@ must land in the same green commit.
 ## Verification log
 
 - **C1 (tasks 1,5,8)**: `pnpm typecheck` 0 err, `pnpm lint` 0 err, `pnpm test` 56 passed, `pnpm build` OK.
+- **C2 (task 2)**: typecheck/lint 0 err, test 62 passed, build OK.
+- **C3 (task 3)**: typecheck/lint 0 err, test 69 passed, build OK.
+- **C4 (task 4)**: typecheck/lint 0 err, test 76 passed, build OK.
+- **C6 (task 6)**: typecheck/lint 0 err, test 83 passed, build OK.
+- **C7 (task 7)**: typecheck/lint 0 err, test 83 passed, build OK.
+- **Final loop**: typecheck OK, lint OK, test 83 passed (12 files), build OK.
+
+## Security re-check (static, this turn)
+
+- Invariant 1 (context isolation/sandbox): `main/index.ts` window options untouched.
+- Invariant 2 (preload allowlist): one new named method `checkGrammar` → fixed `IPC.grammarCheck`; no raw `ipcRenderer`/generic invoke exposed.
+- Invariant 3 (validate IPC args): `isGrammarRequest` in main; model membership re-checked in service via `isModelAllowed`.
+- Invariant 4 (secret in main): key read only in `key-store`, passed to adapters as a header; grep confirms no `apiKey`/`Bearer` in shared grammar types, composable, component.
+- Invariant 6/7 (CSP/nav + SSRF): no `main/index.ts` change; adapters reuse `assertAllowlisted`; no new host; renderer never fetches.
+- Invariant 8 (no eval / no v-html): `parseGrammarReply` uses `JSON.parse` only; `GrammarResult.vue` renders text only (grep: no `v-html`/`innerHTML`).
+- Renderer: grep confirms no `ipcRenderer`/`fetch` and no hardcoded hex in new files.
+- **Pending (QA, needs live key via `pnpm dev`)**: runtime smoke of the new IPC/preload path and the manual invariant walk-through per verification-loop.md.
+
+## Definition of Done
+
+- [x] Tasks 1–8 complete.
+- [x] `pnpm typecheck && pnpm lint && pnpm test` green; `pnpm build` green.
+- [x] Static security invariant re-check done (above).
+- [ ] MANUAL via `pnpm dev` + live key (QA): AC-046, AC-047, AC-050, real-key half of AC-053.
+
+## QA handoff
+
+- Branch `feature/grammar-check`, 6 commits (task grouping noted above).
+- Unit-covered ACs (green): AC-048, AC-049 (composable); AC-051, AC-052, AC-053(fake), AC-056 (service + ipc + parser); AC-055 (reuses `assertAllowlisted`); AC-057, AC-058 (component static/inspection).
+- MANUAL ACs for QA with a live key: AC-046, AC-047, AC-050, AC-053 real-key half — exercise both input and output "Kiểm tra ngữ pháp" buttons, confirm independence, apply-all + per-error apply, and the DI-6 fallback when the provider omits explanation/type.
 
 ## Notes / tech debt
 
