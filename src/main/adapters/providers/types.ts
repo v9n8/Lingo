@@ -8,6 +8,9 @@ export interface TranslateCall {
   context: ContextId
   tone: ToneId
   model: string // user-chosen model, validated in main before it reaches here (AC-038)
+  // Terms the provider must keep verbatim (glossary, FR-C3/AC-068). Assembled in
+  // main from context constants + persisted user terms — never renderer-supplied.
+  protectedTerms?: readonly string[]
 }
 
 export interface ProviderResult {

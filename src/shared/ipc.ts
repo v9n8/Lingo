@@ -14,7 +14,14 @@ export const IPC = {
   settingsSetModelEnabled: 'settings:set-model-enabled', // FR-J2
   settingsSetDefaultModel: 'settings:set-default-model', // FR-J3
   settingsSetDefaults: 'settings:set-defaults', // FR-J4 (context + tone)
+  settingsSetConsent: 'settings:set-consent', // FR-C5/D8 — cloud-data consent flag
   grammarCheck: 'grammar:check', // FR-I7 — grammar check for input/output box
+  documentPick: 'document:pick', // FR-C1 — main opens open-dialog, returns metadata + token
+  documentTranslate: 'document:translate', // FR-C4 — read (via token) + chunk + translate + rejoin
+  documentSave: 'document:save', // FR-C6 — main opens save-dialog, persists translated text
+  glossaryGet: 'glossary:get', // FR-C3 — return persisted user glossary terms
+  glossaryAdd: 'glossary:add', // FR-C3 — persist a user glossary term
+  glossaryRemove: 'glossary:remove', // FR-C3 — remove a user glossary term
 } as const
 
 /** Stable machine-readable error codes the renderer switches on (never the message). */
@@ -28,6 +35,10 @@ export type ErrorCode =
   | 'PROVIDER_UNAVAILABLE' // every key failed with a TEMPORARY error and was kept
   | 'MODEL_SYNC_FAILED' // list-models network/4xx/5xx/malformed-body failure (NFR-13, AC-041)
   | 'GRAMMAR_CHECK_FAILED' // grammar provider network/4xx/5xx/malformed-body failure (NFR-I4, AC-056)
+  | 'UNSUPPORTED_FORMAT' // picked file's extension not in SUPPORTED_DOC_EXTS — no provider call (AC-067)
+  | 'DOC_READ_FAILED' // document file read/write, size-limit or decode failure (AC-073/AC-074)
+  | 'DOC_TRANSLATE_FAILED' // unexpected failure during the chunk-translate loop (AC-074)
+  | 'CLOUD_CONSENT_REQUIRED' // consent flag is false; content must not leave the machine (AC-070)
 
 export interface IpcError {
   code: ErrorCode
@@ -38,6 +49,48 @@ export interface IpcError {
 export type Result<T> = { ok: true; data: T } | { ok: false; error: IpcError }
 
 export const MAX_TRANSLATE_TEXT = 5000
+
+// Reject oversized documents before reading them (DoS guard, NFR-C2). Chosen so a
+// large document still fits a handful of MAX_TRANSLATE_TEXT chunks.
+export const MAX_DOCUMENT_BYTES = 2_000_000
+
+// D10 stage 1 — plain-text formats only; .docx/.pdf are a follow-up (same contract).
+export const SUPPORTED_DOC_EXTS = ['.txt', '.md'] as const
+
+export interface PickedDocument {
+  token: string // opaque handle; main maps it to the absolute path — renderer never sees the path
+  name: string // basename for display
+  ext: string // lowercased extension
+  sizeBytes: number
+}
+
+export interface DocumentTranslateRequest {
+  token: string // from PickedDocument; main resolves it to a main-owned path
+  from: string // 'auto' or a LANGUAGES code
+  to: string
+  context: ContextId
+  tone: ToneId
+  provider: Provider // main uses this, re-validated
+  model: string // re-validated via isModelAllowed before use (AC-038 parity)
+  // NOTE: no glossary field — main assembles protected terms from the context
+  // constants + persisted user glossary server-side (AC-069). Renderer cannot inject.
+}
+
+export interface DocumentTranslateData {
+  translated: string // rejoined, structure preserved at feasible level
+  chunkCount: number
+  detectedLanguage: string | null
+}
+
+export interface DocumentSaveRequest {
+  content: string
+  suggestedName?: string // main derives the actual path from the save dialog (invariant 5)
+}
+
+export interface DocumentSaveData {
+  saved: boolean // false when the user cancelled the save dialog
+  savedName: string // basename only — never an absolute path back to the renderer
+}
 
 export interface TranslateRequest {
   text: string
@@ -114,6 +167,7 @@ export interface SettingsData {
   providers: ProviderMetadata[]
   defaultContext: ContextId // init value for TranslateView (FR-J4)
   defaultTone: ToneId // FR-J4
+  consentCloud: boolean // FR-C5/D8 — non-secret one-time cloud-data consent flag
 }
 
 /**
@@ -132,4 +186,11 @@ export interface Api {
   setDefaultModel(provider: Provider, modelId: string): Promise<Result<SettingsData>>
   setDefaults(context: ContextId, tone: ToneId): Promise<Result<SettingsData>>
   checkGrammar(req: GrammarRequest): Promise<Result<GrammarResult>>
+  setConsent(consent: boolean): Promise<Result<SettingsData>>
+  pickDocument(): Promise<Result<PickedDocument | null>> // null = user cancelled the dialog
+  translateDocument(req: DocumentTranslateRequest): Promise<Result<DocumentTranslateData>>
+  saveDocument(req: DocumentSaveRequest): Promise<Result<DocumentSaveData>>
+  getGlossary(): Promise<Result<string[]>>
+  addGlossaryTerm(term: string): Promise<Result<string[]>>
+  removeGlossaryTerm(term: string): Promise<Result<string[]>>
 }

@@ -7,6 +7,7 @@ import {
   getSettings,
   removeKey,
   setActiveProvider,
+  setConsent,
   setDefaultModel,
   setDefaults,
   setModelEnabled,
@@ -73,5 +74,11 @@ export function registerSettingsIpc(): void {
     if (!isContextId(context)) return invalidInput('Unknown context')
     if (!isToneId(tone)) return invalidInput('Unknown tone')
     return setDefaults(context, tone)
+  })
+
+  // Consent is strictly a boolean (invariant 3); a non-secret app setting (D8).
+  ipcMain.handle(IPC.settingsSetConsent, (_e, consent: unknown): Result<SettingsData> => {
+    if (typeof consent !== 'boolean') return invalidInput('consent must be a boolean')
+    return setConsent(consent)
   })
 }

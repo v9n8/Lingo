@@ -25,6 +25,7 @@ interface ConfigShape {
   defaultModel: Record<Provider, string | null>
   defaultContext: ContextId
   defaultTone: ToneId
+  consentCloud: boolean // D8 — non-secret cloud-data consent; never a key/secret
 }
 
 function emptyProviders(): Record<Provider, string[]> {
@@ -47,6 +48,7 @@ function defaultConfig(): ConfigShape {
     defaultModel: emptyDefaultModel(),
     defaultContext: DEFAULT_CONTEXT,
     defaultTone: DEFAULT_TONE,
+    consentCloud: false,
   }
 }
 
@@ -113,6 +115,9 @@ function readConfig(): ConfigShape {
       defaultModel: parseDefaultModel(obj['defaultModel']),
       defaultContext: isContextId(obj['defaultContext']) ? obj['defaultContext'] : DEFAULT_CONTEXT,
       defaultTone: isToneId(obj['defaultTone']) ? obj['defaultTone'] : DEFAULT_TONE,
+      // Legacy files (pre-Epic-C) lack the flag → default false: no cloud send
+      // without an explicit opt-in (D8, AC-071).
+      consentCloud: obj['consentCloud'] === true,
     }
   } catch {
     // Missing/corrupt config is a normal first-run state, not an error to surface.
@@ -200,6 +205,17 @@ export function setDefaultModel(provider: Provider, modelId: string): void {
   writeConfig(config)
 }
 
+/** One-time cloud-data consent (D8). A non-secret app setting, never a key value. */
+export function getConsent(): boolean {
+  return readConfig().consentCloud
+}
+
+export function setConsent(consent: boolean): void {
+  const config = readConfig()
+  config.consentCloud = consent
+  writeConfig(config)
+}
+
 export function getDefaults(): { context: ContextId; tone: ToneId } {
   const config = readConfig()
   return { context: config.defaultContext, tone: config.defaultTone }
@@ -235,6 +251,7 @@ export function getMetadata(): SettingsData {
     activeProvider: config.activeProvider,
     defaultContext: config.defaultContext,
     defaultTone: config.defaultTone,
+    consentCloud: config.consentCloud,
     providers: PROVIDERS.map((provider) => {
       const keys = config.providers[provider]
       return {
