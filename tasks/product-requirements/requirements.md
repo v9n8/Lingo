@@ -2,7 +2,7 @@
 
 > STATUS: **FINALIZED — decisions locked (D1–D7).** Tài liệu ở mức product (nhiều epic). Toàn bộ Open questions đã được user trả lời và ghi ở mục `Locked decisions`. AC-ID từ đây là **immutable traceability anchor** — không đổi số. Giao hàng theo phase; mỗi epic P0 tách thành một `tasks/<slug>/` riêng để TL thiết kế.
 >
-> **MVP (P0) = Epic A/E/F (dịch text tĩnh + context + tone) + Epic G (quản lý API key đa provider).** ✅ Đã ship + merged `master`, cùng increment **Epic J + L** (chọn/đồng bộ model + UI tiếng Việt). **Epic I** (grammar-check) đã **merged `master`** (PR #2, commit `2372e03`; docs `bffe7db`). **INFRA `.lingo`** (nền lưu trữ local) đã **DONE** — task `local-storage-lingo` (AC-059…AC-065; commits `70146d5`/`f47b0dd`/`241f235`/`10faec3`), CR APPROVED. Các epic **B/C/D/H + IDEA-*** vẫn **[BACKLOG] P1/P2**, chưa implement.
+> **MVP (P0) = Epic A/E/F (dịch text tĩnh + context + tone) + Epic G (quản lý API key đa provider).** ✅ Đã ship + merged `master`, cùng increment **Epic J + L** (chọn/đồng bộ model + UI tiếng Việt). **Epic I** (grammar-check) đã **merged `master`** (PR #2, commit `2372e03`; docs `bffe7db`). **INFRA `.lingo`** (nền lưu trữ local) đã **DONE** — task `local-storage-lingo` (AC-059…AC-065; commits `70146d5`/`f47b0dd`/`241f235`/`10faec3`), CR APPROVED. **Epic C** (dịch tài liệu) đã **IMPLEMENTED — CR APPROVED, pending merge** — task `document-translation` (AC-066…AC-075; branch `feature/document-translation`, 8 commits `d03ef00`…`9377ba3`; QA 7 PASS/3 MANUAL, CR APPROVED); chưa merge `master`. Các epic **B/D/H + IDEA-*** vẫn **[BACKLOG] P1/P2**, chưa implement.
 
 ## Locked decisions (chốt bởi user — thay thế Assumptions/Open questions)
 - **D1 (Phân kỳ)**: MVP = **P0** gồm Epic **A/E/F** (dịch text tĩnh + context IT/general + tone lịch sự/xin lỗi/cảm ơn) và Epic **G** (quản lý key đa provider). Các epic còn lại giữ trong doc dưới nhãn `[BACKLOG]` P1/P2, mở rộng dần.
@@ -12,6 +12,10 @@
 - **D5 (Shortcut dịch ngoài app)**: **Global shortcut cấu hình được trong Settings** (người dùng tự đặt, gợi ý mặc định `Ctrl+Shift+T`) + đọc **clipboard selection**. KHÔNG dùng phím `Shift` đơn lẻ. [BACKLOG P1]
 - **D6 (Audio meeting)**: dùng **`getDisplayMedia`** (chia sẻ tab/cửa sổ để lấy audio), không bắt system loopback toàn cục. [BACKLOG P1/P2]
 - **D7 (Vị trí `.lingo`)**: đặt dưới **`app.getPath('userData')`** (chuẩn Electron — an toàn, không cần quyền ghi Desktop, đồng nhất với `config.json` hiện có ở `src/main/config/paths.ts:5-7`). Bỏ tham chiếu project mẫu `awog`. Mọi path resolve + confine trong **main** (invariant 5), renderer không cung cấp path.
+- **D8 (Consent gửi cloud — resolve OQ-9)**: Có **màn/hộp thoại đồng ý một-lần** rằng nội dung (text/ảnh/audio/tài liệu) sẽ gửi lên cloud provider, kèm **toggle bật/tắt trong Settings**. Cờ consent là **field non-secret trong `config.json`** (không phải secret, không lẫn với key — `ConfigShape` `src/main/config/key-store.ts:21-28`), đọc file cũ không lỗi (legacy-safe). **NFR-9 nâng từ "cân nhắc" thành requirement**, áp dụng cross-cutting cho **mọi feature gửi cloud** (ngay từ MVP text). Task đầu tiên hiện thực: Epic C (`tasks/document-translation/requirements.md` FR-C5, AC-070/AC-071).
+- **D9 (IDEA scope — resolve OQ-11)**: **adopt IDEA-1** (TTS/phát âm qua Web Speech API ở **renderer**, không secret/host/IPC mới) như **add-on cross-cutting** (không gắn một epic); **IDEA-2** (glossary bảo vệ keyword) **gộp vào Epic C** (FR-C3, AC-068/AC-069, `tasks/document-translation/requirements.md`). **IDEA-3/4/5/6/7 giữ backlog** (chưa scope).
+- **D10 (Định dạng tài liệu Epic C — resolve OQ-5 phần document)**: Epic C **staged** — **`.txt`/`.md` trước**; **`.docx` và `.pdf` (text-based)** là **follow-up staged** cùng contract; **PDF scan/OCR ngoài scope Epic C → Epic B** (ảnh). Chi tiết `tasks/document-translation/requirements.md` FR-C1, OQ-C1.
+- **D11 (Ngưỡng latency subtitle meeting — resolve OQ-10)**: mục tiêu **< 2s p50** cho phụ đề meeting real-time; là acceptance của **Epic D** [BACKLOG P2], verify **MANUAL** (cần audio + provider thật).
 
 ## Context
 - Issue: none (product-level analysis từ request trực tiếp của user).
@@ -23,14 +27,14 @@
   - Bắt âm thanh hệ thống / STT cho meeting — nguồn media do main điều phối.
   - Global shortcut / dịch ngoài app — đăng ký ở main.
 - Scaffold hiện có (cite verbatim, để không dựng lại từ trí nhớ):
-  - IPC channels: `translate:run`, `settings:get`, `settings:set-api-key` — `src/shared/ipc.ts:5-9`.
-  - Error codes: `INVALID_INPUT | MISSING_API_KEY | TRANSLATE_FAILED | CONFIG_WRITE_FAILED` — `src/shared/ipc.ts:12-16`.
-  - Envelope `Result<T> = {ok:true;data:T} | {ok:false;error:IpcError}` — `src/shared/ipc.ts:18-24`.
-  - `MAX_TRANSLATE_TEXT = 5000` — `src/shared/ipc.ts:26`.
-  - Preload surface: `translate / getSettings / setApiKey` trên `window.api` — `src/preload/index.ts:8-14`, `src/shared/ipc.ts:50-54`.
-  - API key model hiện tại: **một** key duy nhất trong `<userData>/config.json`, `SettingsData { hasApiKey }` — `src/main/config/api-key.ts:8-38`, `src/shared/ipc.ts:41-43`, `src/main/config/paths.ts:5-7`.
-  - `safeJoin()` path-confinement helper đã có nhưng **chưa dùng** — `src/main/config/paths.ts:14-21`.
-  - Provider adapter hiện là **placeholder** (`https://api.example-translate.com`) — `src/main/adapters/translate-api.ts:9`.
+  - IPC channels: `translate:run`, `settings:get`, `settings:add-key`, `settings:remove-key`, `settings:set-active-provider`, `settings:sync-models`, `settings:set-model-enabled`, `settings:set-default-model`, `settings:set-defaults`, `grammar:check` — `src/shared/ipc.ts:7-18`.
+  - Error codes (9): `INVALID_INPUT | MISSING_API_KEY | TRANSLATE_FAILED | CONFIG_WRITE_FAILED | INVALID_PROVIDER | ALL_KEYS_EXHAUSTED | PROVIDER_UNAVAILABLE | MODEL_SYNC_FAILED | GRAMMAR_CHECK_FAILED` — `src/shared/ipc.ts:20-30`.
+  - Envelope `Result<T> = {ok:true;data:T} | {ok:false;error:IpcError}` — `src/shared/ipc.ts:37-38`.
+  - `MAX_TRANSLATE_TEXT = 5000` — `src/shared/ipc.ts:40`.
+  - Preload surface (allowlist `window.api`): `translate / getSettings / addKey / removeKey / setActiveProvider / syncModels / setModelEnabled / setDefaultModel / setDefaults / checkGrammar` — `src/preload/index.ts:8-22`; kiểu `Api` — `src/shared/ipc.ts:124-135`.
+  - API key model hiện tại: **đa provider** — `providers: Record<Provider, string[]>` cùng sibling maps `models`/`defaultModel` trong `<userData>/config.json` (`ConfigShape` — `src/main/config/key-store.ts:21-28`); `SettingsData` là **metadata-only** (không mang key value) — `src/shared/ipc.ts:112-117`; đường dẫn config — `src/main/config/paths.ts:5-8`.
+  - `safeJoin()` path-confinement helper — `src/main/config/paths.ts:56-63` — nay **đã dùng** qua `resolveLingoPath` (`src/main/config/paths.ts:39-49`).
+  - Provider adapters thực (không còn placeholder): Gemini/Claude/OpenAI + host allowlist + prompt builder — `src/main/adapters/providers/` (`gemini.ts`, `claude.ts`, `openai.ts`, `origins.ts`, `types.ts`, `prompt.ts`).
   - Routes hiện có: `/` → TranslateView, `/settings` → SettingsView — `src/renderer/src/router/index.ts:7-10`.
   - Không có SDK dịch, không có thư viện audio/STT/OCR, không có DB — `package.json`.
 
@@ -47,7 +51,7 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 | J | Chọn & đồng bộ model theo provider + default context/tone/provider/model | P0 increment | ✅ DONE (merged `master`, commit `abe7788`) |
 | L | UI copy tiếng Việt (đổi convention) | P0 (kèm J) | ✅ DONE (merged `master`) |
 | I | Kiểm tra ngữ pháp (input + output, theo context + tone) | P1 | ✅ DONE (merged `master`, PR #2 `2372e03`) — task `grammar-check` (AC-046…058); 4 AC MANUAL còn cần key thật |
-| C | Dịch tài liệu (giữ format, bảo vệ keyword) | P1 [BACKLOG] | ⏳ Chưa bắt đầu |
+| C | Dịch tài liệu (giữ format, bảo vệ keyword) | P1 | ✅ IMPLEMENTED (CR APPROVED, branch `feature/document-translation`, pending merge) — task `document-translation` (AC-066…075); `.txt`/`.md` stage đầu (D10), 2 AC MANUAL cần key thật |
 | B | Dịch ảnh (multi-upload, xử lý tuần tự, overlay + tooltip gốc) | P1 [BACKLOG] | ⏳ Chưa bắt đầu |
 | H | Dịch ngoài app (global shortcut cấu hình được + selection, macOS-first) | P1 [BACKLOG] | ⏳ Chưa bắt đầu |
 | INFRA | Thư mục `.lingo` dưới `userData`, lưu session/report dạng file | P1 (nền cho D) | ✅ DONE — task `local-storage-lingo` (AC-059…065), CR APPROVED |
@@ -96,11 +100,12 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 - FR-I2: Kiểm tra theo **context + tone** đang chọn; kết quả gồm danh sách lỗi (vị trí/đoạn sai) + **đề xuất sửa** (kèm giải thích ngắn best-effort). ✅
 - FR-I3: Hiển thị lỗi rõ ràng (highlight/list) và cho phép áp dụng đề xuất vào ô tương ứng (áp-dụng-tất-cả + từng-lỗi). ✅
 
-### Epic C — Document translation (P1)
-- FR-C1: Người dùng chọn 1 file tài liệu (`.txt/.md/.docx/.pdf` text-based); main đọc file (path do main chọn qua dialog, hoặc confine bằng `safeJoin` — `src/main/config/paths.ts:14-21`).
-- FR-C2: Bản dịch **giữ nguyên cấu trúc/format** ở mức khả thi (đoạn, heading, danh sách…).
-- FR-C3: **Không dịch** các keyword bảo vệ (glossary/thuật ngữ) để giữ ngữ cảnh; danh sách keyword bảo vệ suy ra từ context (vd IT) và/hoặc user tự khai.
-- FR-C4: Cho phép tải file kết quả về (đường dẫn do main quản lý, ghi trong `.lingo` hoặc dialog save).
+### Epic C — Document translation (P1) — ✅ IMPLEMENTED (CR APPROVED, pending merge — task `document-translation`)
+> Tách thành `tasks/document-translation/` với requirements cấp-task (AC-066…AC-075) + plan (OQ-C1/C2/C3=A, Clarifying Q1=(a)) + break-task + test-checklist + review (CR APPROVED). Branch `feature/document-translation`, **chưa merge `master`**. Stage đầu **`.txt`/`.md`** (D10); `.docx`/`.pdf` là follow-up cùng contract. 2 AC MANUAL (AC-066/068) cần key thật.
+- FR-C1: Người dùng chọn 1 file tài liệu (`.txt/.md` stage đầu — D10; `.docx/.pdf` text-based follow-up); main đọc file (path do main chọn qua `dialog.showOpenDialog`, ánh xạ qua opaque token — renderer không cấp path). ✅
+- FR-C2: Bản dịch **giữ nguyên cấu trúc/format** ở mức khả thi (đoạn, heading, danh sách…) — chunk paragraph-packed + rejoin giữ separator. ✅
+- FR-C3: **Không dịch** các keyword bảo vệ (glossary/thuật ngữ) để giữ ngữ cảnh; danh sách keyword bảo vệ suy ra từ context (vd IT) và/hoặc user tự khai, assemble **server-side ở main**. ✅ (glossary lưu `.lingo/glossary.json`)
+- FR-C4: Cho phép tải file kết quả về (đường dẫn do main quản lý qua `dialog.showSaveDialog`, hoặc ghi trong `.lingo`). ✅
 
 ### Epic B — Image translation (P1)
 - FR-B1: Người dùng **upload nhiều ảnh cùng lúc**; hệ thống xử lý **tuần tự**, phản hồi từng ảnh khi xong (không chặn cả lô).
@@ -162,10 +167,11 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 - AC-012: GIVEN có bản dịch ở ô output WHEN bấm "Check grammar" trên output THEN áp dụng cùng cơ chế cho ô output. → thoả bởi **AC-047** (task).
 - AC-013: GIVEN có đề xuất sửa WHEN người dùng chấp nhận THEN nội dung ô tương ứng được cập nhật theo đề xuất. → thoả bởi **AC-048/AC-049** (áp-dụng-tất-cả + từng-lỗi).
 
-### Epic C — [BACKLOG] P1
-- AC-014: GIVEN người dùng chọn một `.docx` WHEN dịch tài liệu THEN main đọc file (path confine/dialog), trả bản dịch **giữ cấu trúc đoạn/heading/list** ở mức khả thi. `MANUAL`.
-- AC-015: GIVEN context=`it` với glossary keyword WHEN dịch tài liệu THEN các keyword bảo vệ **không bị dịch** (verify bằng sample có keyword đã biết).
-- AC-016: GIVEN path tài liệu do renderer cung cấp có `..`/absolute escape WHEN main xử lý THEN bị `safeJoin` từ chối (`src/main/config/paths.ts:14-21`), trả lỗi validate.
+### Epic C — ✅ IMPLEMENTED (P1, CR APPROVED, pending merge)
+> Chi tiết cấp-task ở `tasks/document-translation/requirements.md` (AC-066…AC-075). AC-014…016 dưới đây là AC product gốc, được thoả bởi task `document-translation` (stage đầu `.txt`/`.md`; `.docx` là follow-up cùng contract theo D10).
+- AC-014: GIVEN người dùng chọn một tài liệu WHEN dịch tài liệu THEN main đọc file (path main-owned qua token/dialog), trả bản dịch **giữ cấu trúc đoạn/heading/list** ở mức khả thi. `MANUAL`. → thoả bởi **AC-066** (task; `.txt`/`.md` stage đầu, `.docx` follow-up).
+- AC-015: GIVEN context=`it` với glossary keyword WHEN dịch tài liệu THEN các keyword bảo vệ **không bị dịch**. → thoả bởi **AC-068** (task; `MANUAL` — provider-dependent).
+- AC-016: GIVEN path tài liệu do renderer cung cấp có `..`/absolute escape WHEN main xử lý THEN bị từ chối (token model + `resolveLingoPath`/`safeJoin`), trả `INVALID_INPUT`. → thoả bởi **AC-072** (task).
 
 ### Epic B — [BACKLOG] P1
 - AC-017: GIVEN người dùng upload 3 ảnh WHEN chạy dịch ảnh THEN hệ thống xử lý **tuần tự** và **hiển thị kết quả từng ảnh ngay khi ảnh đó xong** (không chờ cả lô).
@@ -209,13 +215,15 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 - **IDEA-7 (Keyboard-first UX)**: Shortcut in-app cho swap ngôn ngữ, copy kết quả, check grammar — hợp với người dịch nhiều.
 
 ## Open questions — đã chốt / còn lại
-Đã chốt: OQ-1→**D1**, OQ-2→**D2**, OQ-3→**D3**, OQ-4→**D6**, OQ-6→**D5**, OQ-7→**D4**, OQ-8→**D7**.
+Đã chốt: OQ-1→**D1**, OQ-2→**D2**, OQ-3→**D3**, OQ-4→**D6**, OQ-6→**D5**, OQ-7→**D4**, OQ-8→**D7**, OQ-9→**D8**, OQ-11→**D9**, OQ-10→**D11**.
+
+Đã chốt một phần: OQ-5 → **D10** (phần **định dạng tài liệu Epic C**: `.txt`/`.md` trước, `.docx`/`.pdf` follow-up, PDF-scan/OCR → Epic B). Phần còn lại của OQ-5 (định dạng **export report** meeting) vẫn mở, thuộc Epic D [BACKLOG P2] — xem A5.
 
 Còn lại (chỉ ảnh hưởng epic [BACKLOG], TL/user chốt khi vào epic tương ứng — **không chặn MVP**):
-- OQ-5 (→A5,A6): Định dạng export report và định dạng tài liệu đầu vào cần hỗ trợ (PDF scan/OCR?). [BACKLOG C/D]
-- OQ-9 (→NFR-9): Có cần màn hình cảnh báo/đồng ý rằng nội dung (text/ảnh/audio) sẽ gửi lên cloud provider không? (Nên cân nhắc **ngay từ MVP** vì text đã rời máy — user quyết.)
-- OQ-10 (→NFR-10): Ngưỡng độ trễ chấp nhận cho phụ đề meeting real-time (vd < 2s). [BACKLOG D]
-- OQ-11: Có đưa **IDEA-1..7** (đặc biệt TTS/phát âm) vào scope không? [BACKLOG]
+- ✅ OQ-5 (→A5,A6): **RESOLVED phần document → D10**; phần export-report meeting còn lại [BACKLOG D].
+- ✅ OQ-9 (→NFR-9): **RESOLVED → D8** (consent một-lần + toggle Settings; NFR-9 nâng thành requirement, cross-cutting mọi feature cloud; task đầu tiên hiện thực = Epic C).
+- ✅ OQ-10 (→NFR-10): **RESOLVED → D11** (mục tiêu < 2s p50 subtitle meeting; acceptance Epic D, verify MANUAL). [BACKLOG D]
+- ✅ OQ-11: **RESOLVED → D9** (IDEA-1 TTS = add-on cross-cutting; IDEA-2 glossary gộp Epic C; IDEA-3/4/5/6/7 giữ backlog).
 
 ## Approval gate
 - ✅ User đã trả lời các Open questions cốt lõi → chốt thành **D1–D7**.
