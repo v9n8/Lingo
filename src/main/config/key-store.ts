@@ -1,0 +1,249 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import type { ContextId, Provider, ToneId } from '@shared/providers'
+import { DEFAULT_CONTEXT, DEFAULT_MODELS, DEFAULT_TONE, PROVIDERS, isContextId, isProvider, isToneId } from '@shared/providers'
+import type { ModelMetadata, SettingsData } from '@shared/ipc'
+import type { ModelInfo } from '../adapters/providers'
+import { configFilePath } from './paths'
+
+// The ONLY module where an API key value exists. Keys are read from a gitignored
+// config .json in the main process (security.md invariant 4) and only ever leave
+// this module by being passed into a provider adapter — never over IPC, never
+// into a log. safeStorage is a future hardening option; the file is the store.
+
+interface StoredModel {
+  id: string
+  displayName: string
+  enabled: boolean
+}
+
+// Q1=B: keys stay a Record<Provider,string[]>; model/default state lives in
+// additive sibling maps so legacy files read unchanged (NFR-14/AC-043).
+interface ConfigShape {
+  activeProvider: Provider
+  providers: Record<Provider, string[]>
+  models: Record<Provider, StoredModel[]>
+  defaultModel: Record<Provider, string | null>
+  defaultContext: ContextId
+  defaultTone: ToneId
+}
+
+function emptyProviders(): Record<Provider, string[]> {
+  return { gemini: [], claude: [], openai: [] }
+}
+
+function emptyModels(): Record<Provider, StoredModel[]> {
+  return { gemini: [], claude: [], openai: [] }
+}
+
+function emptyDefaultModel(): Record<Provider, string | null> {
+  return { gemini: null, claude: null, openai: null }
+}
+
+function defaultConfig(): ConfigShape {
+  return {
+    activeProvider: 'gemini',
+    providers: emptyProviders(),
+    models: emptyModels(),
+    defaultModel: emptyDefaultModel(),
+    defaultContext: DEFAULT_CONTEXT,
+    defaultTone: DEFAULT_TONE,
+  }
+}
+
+function parseProviders(raw: unknown): Record<Provider, string[]> {
+  const out = emptyProviders()
+  if (!raw || typeof raw !== 'object') return out
+  const obj = raw as Record<string, unknown>
+  for (const p of PROVIDERS) {
+    const arr = obj[p]
+    if (Array.isArray(arr)) {
+      out[p] = arr.filter((k): k is string => typeof k === 'string' && k.length > 0)
+    }
+  }
+  return out
+}
+
+function parseModels(raw: unknown): Record<Provider, StoredModel[]> {
+  const out = emptyModels()
+  if (!raw || typeof raw !== 'object') return out
+  const obj = raw as Record<string, unknown>
+  for (const p of PROVIDERS) {
+    const arr = obj[p]
+    if (!Array.isArray(arr)) continue
+    out[p] = arr
+      .filter((m): m is Record<string, unknown> => !!m && typeof m === 'object')
+      .filter((m) => typeof m['id'] === 'string' && (m['id'] as string).length > 0)
+      .map((m) => ({
+        id: m['id'] as string,
+        displayName:
+          typeof m['displayName'] === 'string' && (m['displayName'] as string).length > 0
+            ? (m['displayName'] as string)
+            : (m['id'] as string),
+        enabled: m['enabled'] !== false, // default-safe: missing/true → enabled
+      }))
+  }
+  return out
+}
+
+function parseDefaultModel(raw: unknown): Record<Provider, string | null> {
+  const out = emptyDefaultModel()
+  if (!raw || typeof raw !== 'object') return out
+  const obj = raw as Record<string, unknown>
+  for (const p of PROVIDERS) {
+    if (typeof obj[p] === 'string' && (obj[p] as string).length > 0) out[p] = obj[p] as string
+  }
+  return out
+}
+
+function readConfig(): ConfigShape {
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(configFilePath(), 'utf-8'))
+    if (!parsed || typeof parsed !== 'object') return defaultConfig()
+    const obj = parsed as Record<string, unknown>
+    // Legacy scaffold-era `{ apiKey }` files carry no provider — discard and
+    // start clean (plan §8 Q1). The user re-adds keys against a known provider.
+    if (!('providers' in obj)) return defaultConfig()
+    const active = obj['activeProvider']
+    // Missing model/default fields (a pre-Epic-J config) fall back to safe
+    // defaults so first-run and old files load without error (AC-043).
+    return {
+      activeProvider: isProvider(active) ? active : 'gemini',
+      providers: parseProviders(obj['providers']),
+      models: parseModels(obj['models']),
+      defaultModel: parseDefaultModel(obj['defaultModel']),
+      defaultContext: isContextId(obj['defaultContext']) ? obj['defaultContext'] : DEFAULT_CONTEXT,
+      defaultTone: isToneId(obj['defaultTone']) ? obj['defaultTone'] : DEFAULT_TONE,
+    }
+  } catch {
+    // Missing/corrupt config is a normal first-run state, not an error to surface.
+    return defaultConfig()
+  }
+}
+
+function writeConfig(config: ConfigShape): void {
+  writeFileSync(configFilePath(), JSON.stringify(config, null, 2), { mode: 0o600 })
+}
+
+export function getActiveProvider(): Provider {
+  return readConfig().activeProvider
+}
+
+export function setActiveProvider(provider: Provider): void {
+  const config = readConfig()
+  config.activeProvider = provider
+  writeConfig(config)
+}
+
+/** Raw keys — for main-side adapter use only. Never return these over IPC. */
+export function getKeys(provider: Provider): string[] {
+  return readConfig().providers[provider]
+}
+
+export function addKey(provider: Provider, key: string): void {
+  const config = readConfig()
+  config.providers[provider].push(key)
+  writeConfig(config)
+}
+
+export function removeKeyAt(provider: Provider, index: number): void {
+  const config = readConfig()
+  if (index >= 0 && index < config.providers[provider].length) {
+    config.providers[provider].splice(index, 1)
+    writeConfig(config)
+  }
+}
+
+export function getModels(provider: Provider): StoredModel[] {
+  return readConfig().models[provider]
+}
+
+/**
+ * Merge a fresh sync into the stored set (Q2/Q5): preserve the enabled flag of
+ * models already present (by id), default new models to enabled, drop models
+ * the provider no longer returns, and reset defaultModel if it vanished or got
+ * disabled — TranslateView then falls back to first-enabled / DEFAULT_MODELS.
+ */
+export function setModels(provider: Provider, fetched: ModelInfo[]): void {
+  const config = readConfig()
+  const previous = new Map(config.models[provider].map((m) => [m.id, m]))
+  const merged: StoredModel[] = fetched.map((m) => ({
+    id: m.id,
+    displayName: m.displayName,
+    enabled: previous.get(m.id)?.enabled ?? true,
+  }))
+  config.models[provider] = merged
+
+  const current = config.defaultModel[provider]
+  if (current && !merged.some((m) => m.id === current && m.enabled)) {
+    config.defaultModel[provider] = null
+  }
+  writeConfig(config)
+}
+
+export function setModelEnabled(provider: Provider, modelId: string, enabled: boolean): void {
+  const config = readConfig()
+  const model = config.models[provider].find((m) => m.id === modelId)
+  if (!model) return
+  model.enabled = enabled
+  // A disabled model can no longer be the default.
+  if (!enabled && config.defaultModel[provider] === modelId) config.defaultModel[provider] = null
+  writeConfig(config)
+}
+
+export function getDefaultModel(provider: Provider): string | null {
+  return readConfig().defaultModel[provider]
+}
+
+export function setDefaultModel(provider: Provider, modelId: string): void {
+  const config = readConfig()
+  config.defaultModel[provider] = modelId
+  writeConfig(config)
+}
+
+export function getDefaults(): { context: ContextId; tone: ToneId } {
+  const config = readConfig()
+  return { context: config.defaultContext, tone: config.defaultTone }
+}
+
+export function setDefaults(context: ContextId, tone: ToneId): void {
+  const config = readConfig()
+  config.defaultContext = context
+  config.defaultTone = tone
+  writeConfig(config)
+}
+
+/**
+ * A requested model is allowed iff it is in the provider's enabled synced set;
+ * when the provider has NOT been synced yet, only the hardcoded fallback is
+ * accepted (DJ6). An arbitrary or `../`-bearing string is always rejected — this
+ * is the trust-boundary gate before the model reaches a URL/prompt (AC-038).
+ */
+export function isModelAllowed(provider: Provider, model: string): boolean {
+  const enabled = getModels(provider).filter((m) => m.enabled)
+  if (enabled.length > 0) return enabled.some((m) => m.id === model)
+  return model === DEFAULT_MODELS[provider]
+}
+
+function modelMetadata(models: StoredModel[]): ModelMetadata[] {
+  return models.map((m) => ({ id: m.id, displayName: m.displayName, enabled: m.enabled }))
+}
+
+/** Metadata-only view for the renderer — no key value ever leaves main (AC-005/010/040). */
+export function getMetadata(): SettingsData {
+  const config = readConfig()
+  return {
+    activeProvider: config.activeProvider,
+    defaultContext: config.defaultContext,
+    defaultTone: config.defaultTone,
+    providers: PROVIDERS.map((provider) => {
+      const keys = config.providers[provider]
+      return {
+        provider,
+        keyCount: keys.length,
+        keys: keys.map((_, index) => ({ index, label: `Key ${index + 1}` })),
+        models: modelMetadata(config.models[provider]),
+        defaultModel: config.defaultModel[provider],
+      }
+    }),
+  }
+}

@@ -9,7 +9,7 @@ const { toggle } = useTheme()
 <template>
   <div class="flex h-full flex-col">
     <header class="flex items-center gap-2 border-b border-border px-4 py-2">
-      <span class="mr-2 font-semibold">v9n8Lingo</span>
+      <span class="mr-2 font-semibold">v9n8 Lingo</span>
       <RouterLink
         to="/"
         class="flex items-center gap-1 rounded-md px-2 py-1 text-sm text-muted hover:text-foreground"
