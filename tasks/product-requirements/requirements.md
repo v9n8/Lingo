@@ -2,7 +2,7 @@
 
 > STATUS: **FINALIZED — decisions locked (D1–D7).** Tài liệu ở mức product (nhiều epic). Toàn bộ Open questions đã được user trả lời và ghi ở mục `Locked decisions`. AC-ID từ đây là **immutable traceability anchor** — không đổi số. Giao hàng theo phase; mỗi epic P0 tách thành một `tasks/<slug>/` riêng để TL thiết kế.
 >
-> **MVP (P0) = Epic A/E/F (dịch text tĩnh + context + tone) + Epic G (quản lý API key đa provider).** Các epic B/C/D/H/I + INFRA `.lingo` + IDEA-* là **[BACKLOG] P1/P2**, viết AC đủ rõ để mở rộng dần nhưng **chưa implement ở MVP**.
+> **MVP (P0) = Epic A/E/F (dịch text tĩnh + context + tone) + Epic G (quản lý API key đa provider).** ✅ Đã ship + merged `master`, cùng increment **Epic J + L** (chọn/đồng bộ model + UI tiếng Việt). **Epic I** (grammar-check) đã implement trên nhánh `feature/grammar-check` (chờ merge). Các epic **B/C/D/H + INFRA `.lingo` + IDEA-*** vẫn **[BACKLOG] P1/P2**, chưa implement.
 
 ## Locked decisions (chốt bởi user — thay thế Assumptions/Open questions)
 - **D1 (Phân kỳ)**: MVP = **P0** gồm Epic **A/E/F** (dịch text tĩnh + context IT/general + tone lịch sự/xin lỗi/cảm ơn) và Epic **G** (quản lý key đa provider). Các epic còn lại giữ trong doc dưới nhãn `[BACKLOG]` P1/P2, mở rộng dần.
@@ -38,18 +38,20 @@
 Người dùng cần một công cụ dịch đa năng, local-first, hoạt động xuyên suốt luồng làm việc: dịch nhanh text/ảnh/tài liệu, dịch meeting online real-time có phân biệt người nói và xem lại được, dịch ngay cả khi đang ở app khác, cùng kiểm tra ngữ pháp — tất cả điều chỉnh được theo **ngữ cảnh** (IT, thông thường…) và **văn phong** (lịch sự, xin lỗi, cảm ơn…). App phải giữ nguyên ràng buộc kiến trúc: không backend, không database; chỉ file local (`config.json` + thư mục `.lingo`). Scaffold hiện tại mới đáp ứng dịch text tĩnh cơ bản với một API key duy nhất và một provider placeholder.
 
 ## Epics & priority (chốt)
-| Epic | Nội dung | Ưu tiên |
-|---|---|---|
-| A | Dịch text tĩnh (detect/chỉ định nguồn, đích mặc định `vi`, chọn context + tone) | **P0 — MVP** |
-| E | Ngữ cảnh dịch (IT, thông thường=default, …) | **P0 — MVP** (chung với A) |
-| F | Văn phong dịch (lịch sự, xin lỗi, cảm ơn, …) | **P0 — MVP** (chung với A) |
-| G | Quản lý API key đa provider (array key/provider, dùng key đầu, auto-remove khi 401/403/quota vĩnh viễn) | **P0 — MVP** |
-| I | Kiểm tra ngữ pháp (input + output, theo context + tone) | P1 [BACKLOG] |
-| C | Dịch tài liệu (giữ format, bảo vệ keyword) | P1 [BACKLOG] |
-| B | Dịch ảnh (multi-upload, xử lý tuần tự, overlay + tooltip gốc) | P1 [BACKLOG] |
-| H | Dịch ngoài app (global shortcut cấu hình được + selection, macOS-first) | P1 [BACKLOG] |
-| INFRA | Thư mục `.lingo` dưới `userData`, lưu session/report dạng file | P1 [BACKLOG] (nền cho D) |
-| D | Dịch meeting real-time (getDisplayMedia, live, diarization, session, report, macOS-first) | P2 [BACKLOG] |
+| Epic | Nội dung | Ưu tiên | Trạng thái |
+|---|---|---|---|
+| A | Dịch text tĩnh (detect/chỉ định nguồn, đích mặc định `vi`, chọn context + tone) | **P0 — MVP** | ✅ DONE (merged `master`) |
+| E | Ngữ cảnh dịch (IT, thông thường=default, …) | **P0 — MVP** (chung với A) | ✅ DONE (merged `master`) |
+| F | Văn phong dịch (lịch sự, xin lỗi, cảm ơn, …) | **P0 — MVP** (chung với A) | ✅ DONE (merged `master`) |
+| G | Quản lý API key đa provider (array key/provider, dùng key đầu, auto-remove khi 401/403/quota vĩnh viễn) | **P0 — MVP** | ✅ DONE (merged `master`) |
+| J | Chọn & đồng bộ model theo provider + default context/tone/provider/model | P0 increment | ✅ DONE (merged `master`, commit `abe7788`) |
+| L | UI copy tiếng Việt (đổi convention) | P0 (kèm J) | ✅ DONE (merged `master`) |
+| I | Kiểm tra ngữ pháp (input + output, theo context + tone) | P1 | 🔵 IMPLEMENTED — task `grammar-check` (AC-046…058), nhánh `feature/grammar-check`, CR APPROVED; chờ merge + 4 AC MANUAL |
+| C | Dịch tài liệu (giữ format, bảo vệ keyword) | P1 [BACKLOG] | ⏳ Chưa bắt đầu |
+| B | Dịch ảnh (multi-upload, xử lý tuần tự, overlay + tooltip gốc) | P1 [BACKLOG] | ⏳ Chưa bắt đầu |
+| H | Dịch ngoài app (global shortcut cấu hình được + selection, macOS-first) | P1 [BACKLOG] | ⏳ Chưa bắt đầu |
+| INFRA | Thư mục `.lingo` dưới `userData`, lưu session/report dạng file | P1 [BACKLOG] (nền cho D) | ⏳ Chưa bắt đầu |
+| D | Dịch meeting real-time (getDisplayMedia, live, diarization, session, report, macOS-first) | P2 [BACKLOG] | ⏳ Chưa bắt đầu |
 
 ## Assumptions còn lại (không thuộc D1–D7, giữ mặc định — TL xác nhận khi vào từng epic backlog)
 - **A5**: Xuất report meeting P1 là **Markdown**; PDF/DOCX để sau. [BACKLOG]
@@ -88,10 +90,11 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 - FR-G5: Thêm/xóa key và đổi provider active đều qua IPC validate ở main (mở rộng `settings:set-api-key` hiện tại — `src/main/ipc/settings.ts:6-15`).
 - FR-G6: Provider adapter placeholder hiện tại (`src/main/adapters/translate-api.ts:9`) được thay bằng adapter thực cho từng provider; mỗi provider có host allowlisted riêng trong `connect-src` CSP và `ALLOWED_ORIGINS`.
 
-### Epic I — Grammar check (P1)
-- FR-I1: Có nút "Check grammar" áp cho **cả ô input và ô output** của màn dịch tĩnh.
-- FR-I2: Kiểm tra theo **context + tone** đang chọn; kết quả gồm danh sách lỗi (vị trí/đoạn sai) + **đề xuất sửa**.
-- FR-I3: Hiển thị lỗi rõ ràng (highlight/list) và cho phép áp dụng đề xuất vào ô tương ứng.
+### Epic I — Grammar check (P1) — 🔵 IMPLEMENTED (task `grammar-check`)
+> Tách thành `tasks/grammar-check/` với requirements cấp-task (AC-046…AC-058) + plan + break-task + review (CR APPROVED). Nhánh `feature/grammar-check`, chờ merge; 4 AC MANUAL cần key thật (`pnpm dev`).
+- FR-I1: Có nút "Check grammar" áp cho **cả ô input và ô output** của màn dịch tĩnh. ✅
+- FR-I2: Kiểm tra theo **context + tone** đang chọn; kết quả gồm danh sách lỗi (vị trí/đoạn sai) + **đề xuất sửa** (kèm giải thích ngắn best-effort). ✅
+- FR-I3: Hiển thị lỗi rõ ràng (highlight/list) và cho phép áp dụng đề xuất vào ô tương ứng (áp-dụng-tất-cả + từng-lỗi). ✅
 
 ### Epic C — Document translation (P1)
 - FR-C1: Người dùng chọn 1 file tài liệu (`.txt/.md/.docx/.pdf` text-based); main đọc file (path do main chọn qua dialog, hoặc confine bằng `safeJoin` — `src/main/config/paths.ts:14-21`).
@@ -152,10 +155,11 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 - AC-009: GIVEN provider active đã hết sạch key WHEN dịch THEN main trả code exhausted (new) và UI hướng dẫn thêm key; không có key nào lộ ra renderer.
 - AC-010: GIVEN bất kỳ luồng nào ở trên WHEN kiểm tra payload IPC/renderer/log THEN không nơi nào chứa giá trị API key (invariant 4).
 
-### Epic I — [BACKLOG] P1
-- AC-011: GIVEN có text ở ô input WHEN bấm "Check grammar" THEN main kiểm tra theo context+tone và trả danh sách lỗi + đề xuất; UI hiển thị được. `MANUAL` (provider thật).
-- AC-012: GIVEN có bản dịch ở ô output WHEN bấm "Check grammar" trên output THEN áp dụng cùng cơ chế cho ô output.
-- AC-013: GIVEN có đề xuất sửa WHEN người dùng chấp nhận THEN nội dung ô tương ứng được cập nhật theo đề xuất.
+### Epic I — 🔵 IMPLEMENTED (P1)
+> Chi tiết cấp-task ở `tasks/grammar-check/requirements.md` (AC-046…AC-058). AC-011…013 dưới đây là AC product gốc, được thoả bởi task grammar-check.
+- AC-011: GIVEN có text ở ô input WHEN bấm "Check grammar" THEN main kiểm tra theo context+tone và trả danh sách lỗi + đề xuất; UI hiển thị được. `MANUAL` (provider thật). → thoả bởi **AC-046** (task).
+- AC-012: GIVEN có bản dịch ở ô output WHEN bấm "Check grammar" trên output THEN áp dụng cùng cơ chế cho ô output. → thoả bởi **AC-047** (task).
+- AC-013: GIVEN có đề xuất sửa WHEN người dùng chấp nhận THEN nội dung ô tương ứng được cập nhật theo đề xuất. → thoả bởi **AC-048/AC-049** (áp-dụng-tất-cả + từng-lỗi).
 
 ### Epic C — [BACKLOG] P1
 - AC-014: GIVEN người dùng chọn một `.docx` WHEN dịch tài liệu THEN main đọc file (path confine/dialog), trả bản dịch **giữ cấu trúc đoạn/heading/list** ở mức khả thi. `MANUAL`.
@@ -221,7 +225,7 @@ Còn lại (chỉ ảnh hưởng epic [BACKLOG], TL/user chốt khi vào epic t�
 
 # Change Request — 2026-07-29 — Epic J (chọn & đồng bộ model) + UI tiếng Việt
 
-> STATUS: **DRAFT — CHỜ USER DUYỆT.** Đây là increment mới trên nhánh `feature/multi-provider-translate`, mở rộng **Epic A/E/F + G** đã implement. Tiếp tục dãy AC-ID **immutable** (bắt đầu **AC-031**; **KHÔNG đổi** AC-001…AC-030). Vẫn giữ ràng buộc no-BE/no-DB và 8 invariant. HARD-GATE: chưa bàn giao TL cho tới khi user duyệt các Open questions **OQ-12…OQ-19** dưới đây.
+> STATUS: **✅ DONE — merged `master`** (commit `abe7788`, task `model-selection-sync`). Increment mở rộng **Epic A/E/F + G**. Dãy AC-ID **immutable** AC-031…AC-045 đã nghiệm thu (trừ mục `MANUAL` cần key thật). Giữ ràng buộc no-BE/no-DB và 8 invariant. OQ-12…OQ-19 đã chốt.
 >
 > **Epic J = P0 increment hiện tại** (user yêu cầu làm ngay), gồm: quản lý/đồng bộ model theo provider ở Settings, chọn provider + model ở TranslateView, và default context/tone/provider/model cấu hình được. Kèm thay đổi **convention UI → tiếng Việt** (OQ-12).
 
@@ -320,5 +324,5 @@ Model dịch đang bị **cứng** trong từng adapter, nên (a) người dùng
 8. **OQ-19 (label model hiển thị)**: dùng nguyên `modelId` hay map sang tên thân thiện? **Khuyến nghị**: hiển thị `modelId` (nguồn sự thật từ provider), không maintain bảng tên tay — YAGNI.
 
 ## Approval gate (CR này)
-- ⏳ **Chưa duyệt** — cần user trả lời **OQ-12…OQ-19** (đặc biệt OQ-12 đổi convention UI, OQ-18 đổi contract `TranslateRequest`).
-- Sau khi duyệt: AC-031…AC-045 trở thành immutable; tách `tasks/model-selection-sync/` (hoặc mở rộng plan hiện tại) để bàn giao TL (`/tl`). HARD-GATE: chưa bàn giao TL cho tới khi user duyệt.
+- ✅ **DONE — đã duyệt & merged `master`** (commit `abe7788`, task `model-selection-sync`). OQ-12…OQ-19 đã chốt; AC-031…AC-045 nay immutable và đã nghiệm thu (trừ các mục `MANUAL` cần key thật).
+- OQ-12 chốt theo khuyến nghị (A): UI mặc định = tiếng Việt, copy tập trung ở `src/renderer/src/lib/copy.ts` (Epic L).
