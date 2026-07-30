@@ -19,8 +19,9 @@ Source: `plan.md` (8 ordered tasks). Status legend: `pending` / `in_progress` / 
 5. **preload + renderer/lib/api: expose `checkGrammar`** — `done`
    - allowlisted preload method + bridge wrapper. AC-046, AC-054.
    - `src/preload/index.ts`, `src/renderer/src/lib/api.ts`. Committed in C1 (grouping note).
-6. **renderer: `use-grammar-check` composable** — `pending`
+6. **renderer: `use-grammar-check` composable** — `done`
    - `check`/`applyAll`/`applyOne`/segment-found helper; unit tests. AC-048, AC-049.
+   - `src/renderer/src/composables/use-grammar-check.ts` (+ test, 7 tests). Pure apply ops (indexOf/slice, first-occurrence, `$`-safe).
 7. **renderer: `GrammarResult.vue` + two buttons on TranslateView** — `pending`
    - independent input/output panels, reuse selectors, no `v-html`, Tailwind/`useTheme`. AC-046, AC-047, AC-050, AC-057.
 8. **renderer: `copy.ts` VN copy + `GRAMMAR_CHECK_FAILED` mapping** — `done`
