@@ -22,8 +22,9 @@ Source: `plan.md` (8 ordered tasks). Status legend: `pending` / `in_progress` / 
 6. **renderer: `use-grammar-check` composable** — `done`
    - `check`/`applyAll`/`applyOne`/segment-found helper; unit tests. AC-048, AC-049.
    - `src/renderer/src/composables/use-grammar-check.ts` (+ test, 7 tests). Pure apply ops (indexOf/slice, first-occurrence, `$`-safe).
-7. **renderer: `GrammarResult.vue` + two buttons on TranslateView** — `pending`
+7. **renderer: `GrammarResult.vue` + two buttons on TranslateView** — `done`
    - independent input/output panels, reuse selectors, no `v-html`, Tailwind/`useTheme`. AC-046, AC-047, AC-050, AC-057.
+   - `src/renderer/src/components/GrammarResult.vue` (text-only, no v-html — AC-057), `TranslateView.vue` (two independent `useGrammarCheck` instances, reuses existing provider/model/context/tone — DI-5, apply writes back to the correct box).
 8. **renderer: `copy.ts` VN copy + `GRAMMAR_CHECK_FAILED` mapping** — `done`
    - centralized strings, no hardcoded hex. AC-056, AC-058.
    - `src/renderer/src/lib/copy.ts` (`COPY.grammar` + `ERROR_TEXT.GRAMMAR_CHECK_FAILED`). Committed in C1.
