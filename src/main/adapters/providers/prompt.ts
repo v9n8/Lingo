@@ -10,6 +10,17 @@ function toneLabel(id: TranslateCall['tone']): string {
   return TONES.find((t) => t.id === id)?.label ?? id
 }
 
+// Extra prompt lines for the document flow. Undefined protectedTerms → [] so the
+// text/grammar prompt is unchanged; an empty array still asks to keep structure.
+function documentInstructions(protectedTerms: TranslateCall['protectedTerms']): string[] {
+  if (protectedTerms === undefined) return []
+  const lines = ['Preserve the original structure: keep paragraph breaks, headings and list markers.']
+  if (protectedTerms.length > 0) {
+    lines.push(`Keep these terms exactly as written, do NOT translate them: ${protectedTerms.join(', ')}.`)
+  }
+  return lines
+}
+
 /**
  * Build the instruction shared by all providers. It embeds context + tone + the
  * language pair and asks for a strict JSON reply so the adapter can parse it
@@ -23,6 +34,10 @@ export function buildTranslatePrompt(call: TranslateCall): string {
     `Translate the user's text from ${source} into target language "${call.to}".`,
     `Domain/context: ${contextLabel(call.context)}. Tone: ${toneLabel(call.tone)}.`,
     'Preserve meaning; adapt phrasing to the requested tone and domain.',
+    // Document-flow extras (FR-C2/FR-C3). Gated on protectedTerms being DEFINED
+    // (the document flow always passes an array, even empty) so the accepted
+    // text/grammar flows — which leave it undefined — build the exact same prompt.
+    ...documentInstructions(call.protectedTerms),
     'Reply with ONLY a JSON object of the form',
     '{"translated": "<translation>", "detectedLanguage": "<ISO code or null>"}.',
     'Set detectedLanguage to the detected source language code when auto-detecting, otherwise null.',

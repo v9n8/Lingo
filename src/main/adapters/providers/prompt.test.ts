@@ -21,6 +21,40 @@ describe('buildTranslatePrompt (AC-002 — context + tone reach the provider)', 
     const prompt = buildTranslatePrompt({ text: 'hi', from: 'en', to: 'vi', context: 'general', tone: 'neutral', model: 'gemini-flash-latest' })
     expect(prompt).toContain('source language "en"')
   })
+
+  it('AC-068: lists protected glossary terms verbatim when present', () => {
+    const prompt = buildTranslatePrompt({
+      text: 'run the API on localhost',
+      from: 'auto',
+      to: 'vi',
+      context: 'it',
+      tone: 'neutral',
+      model: 'gemini-flash-latest',
+      protectedTerms: ['API', 'localhost'],
+    })
+    expect(prompt).toContain('do NOT translate them: API, localhost')
+    expect(prompt).toContain('Preserve the original structure')
+  })
+
+  it('an empty protectedTerms array keeps the structure line but adds no glossary line', () => {
+    const prompt = buildTranslatePrompt({
+      text: 'a\n\nb',
+      from: 'auto',
+      to: 'vi',
+      context: 'general',
+      tone: 'neutral',
+      model: 'gemini-flash-latest',
+      protectedTerms: [],
+    })
+    expect(prompt).toContain('Preserve the original structure')
+    expect(prompt).not.toContain('do NOT translate them')
+  })
+
+  it('undefined protectedTerms (text/grammar flow) leaves the prompt free of document extras', () => {
+    const prompt = buildTranslatePrompt({ text: 'hi', from: 'auto', to: 'vi', context: 'general', tone: 'neutral', model: 'gemini-flash-latest' })
+    expect(prompt).not.toContain('Preserve the original structure')
+    expect(prompt).not.toContain('do NOT translate them')
+  })
 })
 
 describe('parseProviderReply', () => {
