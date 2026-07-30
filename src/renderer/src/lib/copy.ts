@@ -36,6 +36,19 @@ export const COPY = {
     noKey: 'Chưa cấu hình API key — hãy thiết lập trong Cài đặt.',
     detectedLanguage: (code: string): string => `Ngôn ngữ nguồn phát hiện: ${code}`,
   },
+  grammar: {
+    checkInputButton: 'Kiểm tra ngữ pháp (nhập)',
+    checkOutputButton: 'Kiểm tra ngữ pháp (dịch)',
+    checkingButton: 'Đang kiểm tra…',
+    heading: 'Kết quả kiểm tra ngữ pháp',
+    applyAllButton: 'Áp dụng tất cả',
+    applyOneButton: 'Áp dụng',
+    segmentLabel: 'Đoạn sai',
+    suggestionLabel: 'Đề xuất',
+    typeLabel: 'Loại lỗi',
+    noIssues: 'Không phát hiện lỗi ngữ pháp.',
+    segmentMissing: 'Đoạn này không còn trong nội dung ô.',
+  },
 } as const
 
 // Context/tone VN labels keyed by id; falls back to the providers.ts label so a
@@ -69,4 +82,5 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   ALL_KEYS_EXHAUSTED: 'Tất cả API key của nhà cung cấp này đều không hợp lệ. Hãy thêm key mới trong Cài đặt.',
   PROVIDER_UNAVAILABLE: 'Nhà cung cấp tạm thời không khả dụng. Vui lòng thử lại sau.',
   MODEL_SYNC_FAILED: 'Không thể đồng bộ danh sách model. Kiểm tra key và kết nối rồi thử lại.',
+  GRAMMAR_CHECK_FAILED: 'Kiểm tra ngữ pháp thất bại. Kiểm tra kết nối và thử lại.',
 }

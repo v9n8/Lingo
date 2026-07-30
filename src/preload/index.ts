@@ -16,6 +16,7 @@ const api: Api = {
     ipcRenderer.invoke(IPC.settingsSetModelEnabled, provider, modelId, enabled),
   setDefaultModel: (provider, modelId) => ipcRenderer.invoke(IPC.settingsSetDefaultModel, provider, modelId),
   setDefaults: (context, tone) => ipcRenderer.invoke(IPC.settingsSetDefaults, context, tone),
+  checkGrammar: (req) => ipcRenderer.invoke(IPC.grammarCheck, req),
 }
 
 contextBridge.exposeInMainWorld('api', api)
