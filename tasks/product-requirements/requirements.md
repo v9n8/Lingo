@@ -2,7 +2,7 @@
 
 > STATUS: **FINALIZED — decisions locked (D1–D7).** Tài liệu ở mức product (nhiều epic). Toàn bộ Open questions đã được user trả lời và ghi ở mục `Locked decisions`. AC-ID từ đây là **immutable traceability anchor** — không đổi số. Giao hàng theo phase; mỗi epic P0 tách thành một `tasks/<slug>/` riêng để TL thiết kế.
 >
-> **MVP (P0) = Epic A/E/F (dịch text tĩnh + context + tone) + Epic G (quản lý API key đa provider).** ✅ Đã ship + merged `master`, cùng increment **Epic J + L** (chọn/đồng bộ model + UI tiếng Việt). **Epic I** (grammar-check) đã implement trên nhánh `feature/grammar-check` (chờ merge). Các epic **B/C/D/H + INFRA `.lingo` + IDEA-*** vẫn **[BACKLOG] P1/P2**, chưa implement.
+> **MVP (P0) = Epic A/E/F (dịch text tĩnh + context + tone) + Epic G (quản lý API key đa provider).** ✅ Đã ship + merged `master`, cùng increment **Epic J + L** (chọn/đồng bộ model + UI tiếng Việt). **Epic I** (grammar-check) đã **merged `master`** (PR #2, commit `2372e03`; docs `bffe7db`). **INFRA `.lingo`** (nền lưu trữ local) đã **DONE** — task `local-storage-lingo` (AC-059…AC-065; commits `70146d5`/`f47b0dd`/`241f235`/`10faec3`), CR APPROVED. Các epic **B/C/D/H + IDEA-*** vẫn **[BACKLOG] P1/P2**, chưa implement.
 
 ## Locked decisions (chốt bởi user — thay thế Assumptions/Open questions)
 - **D1 (Phân kỳ)**: MVP = **P0** gồm Epic **A/E/F** (dịch text tĩnh + context IT/general + tone lịch sự/xin lỗi/cảm ơn) và Epic **G** (quản lý key đa provider). Các epic còn lại giữ trong doc dưới nhãn `[BACKLOG]` P1/P2, mở rộng dần.
@@ -46,11 +46,11 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 | G | Quản lý API key đa provider (array key/provider, dùng key đầu, auto-remove khi 401/403/quota vĩnh viễn) | **P0 — MVP** | ✅ DONE (merged `master`) |
 | J | Chọn & đồng bộ model theo provider + default context/tone/provider/model | P0 increment | ✅ DONE (merged `master`, commit `abe7788`) |
 | L | UI copy tiếng Việt (đổi convention) | P0 (kèm J) | ✅ DONE (merged `master`) |
-| I | Kiểm tra ngữ pháp (input + output, theo context + tone) | P1 | 🔵 IMPLEMENTED — task `grammar-check` (AC-046…058), nhánh `feature/grammar-check`, CR APPROVED; chờ merge + 4 AC MANUAL |
+| I | Kiểm tra ngữ pháp (input + output, theo context + tone) | P1 | ✅ DONE (merged `master`, PR #2 `2372e03`) — task `grammar-check` (AC-046…058); 4 AC MANUAL còn cần key thật |
 | C | Dịch tài liệu (giữ format, bảo vệ keyword) | P1 [BACKLOG] | ⏳ Chưa bắt đầu |
 | B | Dịch ảnh (multi-upload, xử lý tuần tự, overlay + tooltip gốc) | P1 [BACKLOG] | ⏳ Chưa bắt đầu |
 | H | Dịch ngoài app (global shortcut cấu hình được + selection, macOS-first) | P1 [BACKLOG] | ⏳ Chưa bắt đầu |
-| INFRA | Thư mục `.lingo` dưới `userData`, lưu session/report dạng file | P1 [BACKLOG] (nền cho D) | ⏳ Chưa bắt đầu |
+| INFRA | Thư mục `.lingo` dưới `userData`, lưu session/report dạng file | P1 (nền cho D) | ✅ DONE — task `local-storage-lingo` (AC-059…065), CR APPROVED |
 | D | Dịch meeting real-time (getDisplayMedia, live, diarization, session, report, macOS-first) | P2 [BACKLOG] | ⏳ Chưa bắt đầu |
 
 ## Assumptions còn lại (không thuộc D1–D7, giữ mặc định — TL xác nhận khi vào từng epic backlog)
@@ -90,8 +90,8 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 - FR-G5: Thêm/xóa key và đổi provider active đều qua IPC validate ở main (mở rộng `settings:set-api-key` hiện tại — `src/main/ipc/settings.ts:6-15`).
 - FR-G6: Provider adapter placeholder hiện tại (`src/main/adapters/translate-api.ts:9`) được thay bằng adapter thực cho từng provider; mỗi provider có host allowlisted riêng trong `connect-src` CSP và `ALLOWED_ORIGINS`.
 
-### Epic I — Grammar check (P1) — 🔵 IMPLEMENTED (task `grammar-check`)
-> Tách thành `tasks/grammar-check/` với requirements cấp-task (AC-046…AC-058) + plan + break-task + review (CR APPROVED). Nhánh `feature/grammar-check`, chờ merge; 4 AC MANUAL cần key thật (`pnpm dev`).
+### Epic I — Grammar check (P1) — ✅ DONE (merged `master`, task `grammar-check`)
+> Tách thành `tasks/grammar-check/` với requirements cấp-task (AC-046…AC-058) + plan + break-task + review (CR APPROVED). **Merged `master`** (PR #2 `2372e03`); 4 AC MANUAL cần key thật (`pnpm dev`).
 - FR-I1: Có nút "Check grammar" áp cho **cả ô input và ô output** của màn dịch tĩnh. ✅
 - FR-I2: Kiểm tra theo **context + tone** đang chọn; kết quả gồm danh sách lỗi (vị trí/đoạn sai) + **đề xuất sửa** (kèm giải thích ngắn best-effort). ✅
 - FR-I3: Hiển thị lỗi rõ ràng (highlight/list) và cho phép áp dụng đề xuất vào ô tương ứng (áp-dụng-tất-cả + từng-lỗi). ✅
@@ -121,9 +121,10 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 - FR-D5: Khi kết thúc, tạo **report** cho phép **chọn ngôn ngữ export**; xuất ra file (A5: Markdown P0).
 - FR-D6: Session/report lưu và đọc lại từ `.lingo` qua main (path confinement).
 
-### INFRA — Local storage `.lingo` (P1 [BACKLOG], nền tảng cho D)
-- FR-N1: App tạo/khởi tạo thư mục **`.lingo`** dưới **`app.getPath('userData')`** (D7) để lưu session, report, và các artefact khác.
-- FR-N2: Mọi truy cập file trong `.lingo` chạy ở main, **confine bằng `safeJoin`** (`src/main/config/paths.ts:14-21`); renderer không tự đặt path tuyệt đối hay dùng `..`.
+### INFRA — Local storage `.lingo` (P1, nền tảng cho D) — ✅ DONE (task `local-storage-lingo`)
+> Tách thành `tasks/local-storage-lingo/` với requirements cấp-task (AC-059…AC-065) + plan (D1-A/D2-A/D3-A) + break-task + test-checklist + review (CR APPROVED). Slice **main-only**: root `.lingo` + `resolveLingoPath` confine (safeJoin + realpath symlink guard) + read/write JSON confine. Chưa có IPC/preload/renderer (defer sang consumer đầu tiên C/D).
+- FR-N1: App tạo/khởi tạo thư mục **`.lingo`** dưới **`app.getPath('userData')`** (D7) để lưu session, report, và các artefact khác. ✅ (`ensureLingoRoot()` chạy trong `app.whenReady`)
+- FR-N2: Mọi truy cập file trong `.lingo` chạy ở main, **confine bằng `safeJoin`** (`src/main/config/paths.ts:14-21`); renderer không tự đặt path tuyệt đối hay dùng `..`. ✅ (`resolveLingoPath` + realpath guard, reject `..`/absolute/symlink escape)
 
 ## Non-Functional Requirements
 - NFR-1 (Security): Tất cả 8 invariant trong `security.md` giữ nguyên cho mọi window/IPC mới. Không tắt `contextIsolation`/`sandbox`, không expose raw `ipcRenderer`.
@@ -184,8 +185,9 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 - AC-027: GIVEN một session đã kết thúc WHEN người dùng export report và chọn ngôn ngữ đích THEN file report (Markdown, A5) được ghi vào `.lingo` bằng ngôn ngữ đã chọn.
 - AC-028: GIVEN mọi thao tác đọc/ghi session/report WHEN main thực hiện THEN path confine trong `.lingo`, renderer không đặt được path tùy ý.
 
-### INFRA — [BACKLOG] P1
-- AC-029: GIVEN app khởi động lần đầu WHEN chưa có `.lingo` THEN main tạo thư mục và app hoạt động bình thường (first-run không lỗi).
+### INFRA — ✅ DONE (P1)
+> Chi tiết cấp-task ở `tasks/local-storage-lingo/requirements.md` (AC-059…AC-065). AC-029 dưới đây là AC product gốc, được thoả bởi task `local-storage-lingo`.
+- AC-029: GIVEN app khởi động lần đầu WHEN chưa có `.lingo` THEN main tạo thư mục và app hoạt động bình thường (first-run không lỗi). → thoả bởi **AC-059** (task); confine + symlink guard bổ sung ở **AC-061/AC-062**.
 - AC-030: GIVEN toàn bộ tính năng dùng network (áp dụng **ngay từ MVP** — Epic G gọi provider thật) WHEN chạy THEN mọi outbound request **chỉ tới host trong `ALLOWED_ORIGINS`, được assert trong main** (invariant 7); không có host lạ. Vì mọi network đi qua Node `fetch` ở main (không bị CSP renderer chi phối), renderer giữ `connect-src 'self'` — **không** thêm host provider vào CSP renderer (thêm vào sẽ làm yếu trust boundary). Xem diễn giải chốt ở `plan.md` §8 Q5.
 
 ## Out of scope
