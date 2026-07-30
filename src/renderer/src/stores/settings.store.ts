@@ -13,6 +13,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const providers = ref<ProviderMetadata[]>([])
   const defaultContext = ref<ContextId>(DEFAULT_CONTEXT)
   const defaultTone = ref<ToneId>(DEFAULT_TONE)
+  const consentCloud = ref(false)
+  const glossary = ref<string[]>([])
   const saving = ref(false)
   const syncing = reactive<Record<Provider, boolean>>({ gemini: false, claude: false, openai: false })
   const error = ref<string | null>(null)
@@ -22,6 +24,7 @@ export const useSettingsStore = defineStore('settings', () => {
     providers.value = data.providers
     defaultContext.value = data.defaultContext
     defaultTone.value = data.defaultTone
+    consentCloud.value = data.consentCloud
   }
 
   const activeMetadata = computed(() => providers.value.find((p) => p.provider === activeProvider.value))
@@ -76,6 +79,28 @@ export const useSettingsStore = defineStore('settings', () => {
     run(() => api.setDefaultModel(provider, modelId))
   const setDefaults = (context: ContextId, tone: ToneId): Promise<boolean> =>
     run(() => api.setDefaults(context, tone))
+  const setConsent = (consent: boolean): Promise<boolean> => run(() => api.setConsent(consent))
+
+  // Glossary is client metadata only — the store never sends it on a translate
+  // request (main assembles protected terms server-side, AC-069).
+  async function loadGlossary(): Promise<void> {
+    const res = await api.getGlossary()
+    if (res.ok) glossary.value = res.data
+  }
+
+  async function runGlossary(op: () => Promise<Result<string[]>>): Promise<boolean> {
+    error.value = null
+    const res = await op()
+    if (res.ok) {
+      glossary.value = res.data
+      return true
+    }
+    error.value = res.error.code
+    return false
+  }
+
+  const addGlossaryTerm = (term: string): Promise<boolean> => runGlossary(() => api.addGlossaryTerm(term))
+  const removeGlossaryTerm = (term: string): Promise<boolean> => runGlossary(() => api.removeGlossaryTerm(term))
 
   // Sync has its own per-provider flag: it is slow and provider-scoped, so the
   // button spinner must not block the whole settings form.
@@ -97,6 +122,8 @@ export const useSettingsStore = defineStore('settings', () => {
     providers,
     defaultContext,
     defaultTone,
+    consentCloud,
+    glossary,
     saving,
     syncing,
     error,
@@ -113,6 +140,10 @@ export const useSettingsStore = defineStore('settings', () => {
     setModelEnabled,
     setDefaultModel,
     setDefaults,
+    setConsent,
+    loadGlossary,
+    addGlossaryTerm,
+    removeGlossaryTerm,
     syncModels,
   }
 })

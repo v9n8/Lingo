@@ -1,4 +1,4 @@
-import type { GrammarRequest, TranslateRequest } from '@shared/ipc'
+import type { DocumentSaveRequest, DocumentTranslateRequest, GrammarRequest, TranslateRequest } from '@shared/ipc'
 import type { ContextId, Provider, ToneId } from '@shared/providers'
 
 // Thin wrappers over the preload bridge. Views/composables/stores depend on
@@ -15,4 +15,11 @@ export const api = {
   setDefaultModel: (provider: Provider, modelId: string) => window.api.setDefaultModel(provider, modelId),
   setDefaults: (context: ContextId, tone: ToneId) => window.api.setDefaults(context, tone),
   checkGrammar: (req: GrammarRequest) => window.api.checkGrammar(req),
+  setConsent: (consent: boolean) => window.api.setConsent(consent),
+  pickDocument: () => window.api.pickDocument(),
+  translateDocument: (req: DocumentTranslateRequest) => window.api.translateDocument(req),
+  saveDocument: (req: DocumentSaveRequest) => window.api.saveDocument(req),
+  getGlossary: () => window.api.getGlossary(),
+  addGlossaryTerm: (term: string) => window.api.addGlossaryTerm(term),
+  removeGlossaryTerm: (term: string) => window.api.removeGlossaryTerm(term),
 }
