@@ -17,6 +17,13 @@ const api: Api = {
   setDefaultModel: (provider, modelId) => ipcRenderer.invoke(IPC.settingsSetDefaultModel, provider, modelId),
   setDefaults: (context, tone) => ipcRenderer.invoke(IPC.settingsSetDefaults, context, tone),
   checkGrammar: (req) => ipcRenderer.invoke(IPC.grammarCheck, req),
+  setConsent: (consent) => ipcRenderer.invoke(IPC.settingsSetConsent, consent),
+  pickDocument: () => ipcRenderer.invoke(IPC.documentPick),
+  translateDocument: (req) => ipcRenderer.invoke(IPC.documentTranslate, req),
+  saveDocument: (req) => ipcRenderer.invoke(IPC.documentSave, req),
+  getGlossary: () => ipcRenderer.invoke(IPC.glossaryGet),
+  addGlossaryTerm: (term) => ipcRenderer.invoke(IPC.glossaryAdd, term),
+  removeGlossaryTerm: (term) => ipcRenderer.invoke(IPC.glossaryRemove, term),
 }
 
 contextBridge.exposeInMainWorld('api', api)

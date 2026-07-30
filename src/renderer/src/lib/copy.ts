@@ -83,4 +83,8 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   PROVIDER_UNAVAILABLE: 'Nhà cung cấp tạm thời không khả dụng. Vui lòng thử lại sau.',
   MODEL_SYNC_FAILED: 'Không thể đồng bộ danh sách model. Kiểm tra key và kết nối rồi thử lại.',
   GRAMMAR_CHECK_FAILED: 'Kiểm tra ngữ pháp thất bại. Kiểm tra kết nối và thử lại.',
+  UNSUPPORTED_FORMAT: 'Định dạng tệp chưa được hỗ trợ. Hãy chọn tệp .txt hoặc .md.',
+  DOC_READ_FAILED: 'Không thể đọc hoặc ghi tệp tài liệu. Vui lòng thử lại.',
+  DOC_TRANSLATE_FAILED: 'Dịch tài liệu thất bại. Kiểm tra kết nối và thử lại.',
+  CLOUD_CONSENT_REQUIRED: 'Cần đồng ý gửi nội dung tài liệu lên nhà cung cấp cloud trước khi dịch.',
 }
