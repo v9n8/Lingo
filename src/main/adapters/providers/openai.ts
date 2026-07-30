@@ -1,7 +1,8 @@
+import type { GrammarResult } from '@shared/ipc'
 import { PROVIDER_ORIGINS, assertAllowlisted } from './origins'
-import { buildTranslatePrompt, parseProviderReply } from './prompt'
+import { buildGrammarPrompt, buildTranslatePrompt, parseGrammarReply, parseProviderReply } from './prompt'
 import { ProviderError, classifyHttpStatus } from './types'
-import type { ModelInfo, ProviderResult, TranslateCall, TranslationProvider } from './types'
+import type { GrammarCall, ModelInfo, ProviderResult, TranslateCall, TranslationProvider } from './types'
 
 // OpenAI Chat Completions + Models APIs. The origin is stable and allowlisted.
 // UNVERIFIED IN THIS ENVIRONMENT (no live key): the list-models path, the
@@ -78,5 +79,27 @@ export const openaiProvider: TranslationProvider = {
     }
 
     return toModelInfo((await res.json()) as OpenAiModelList)
+  },
+
+  async checkGrammar(call: GrammarCall, apiKey: string): Promise<GrammarResult> {
+    assertAllowlisted(CHAT_ENDPOINT)
+
+    const res = await fetch(CHAT_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: call.model,
+        messages: [{ role: 'user', content: buildGrammarPrompt(call) }],
+      }),
+    })
+
+    if (!res.ok) {
+      throw new ProviderError(classifyHttpStatus(res.status), `OpenAI responded ${res.status}`)
+    }
+
+    return parseGrammarReply(firstText(await res.json()))
   },
 }

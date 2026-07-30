@@ -1,3 +1,4 @@
+import type { GrammarResult } from '@shared/ipc'
 import type { ContextId, Provider, ToneId } from '@shared/providers'
 
 export interface TranslateCall {
@@ -12,6 +13,13 @@ export interface TranslateCall {
 export interface ProviderResult {
   translated: string
   detectedLanguage: string | null
+}
+
+export interface GrammarCall {
+  text: string
+  context: ContextId
+  tone: ToneId
+  model: string // user-chosen model, validated in main before it reaches here (AC-052)
 }
 
 /** Renderer-safe model metadata from a provider's list-models endpoint (DJ8). */
@@ -42,6 +50,9 @@ export interface TranslationProvider {
   // Lists text-capable models, filtered per DJ3. Throws ProviderError on failure
   // so sync reuses the same D4 rotation/auto-remove as translate (DJ5).
   listModels(apiKey: string): Promise<ModelInfo[]>
+  // Checks grammar of call.text under the selected context+tone. Throws
+  // ProviderError on failure so grammar reuses the same D4 rotation (FR-I8).
+  checkGrammar(call: GrammarCall, apiKey: string): Promise<GrammarResult>
 }
 
 /**

@@ -1,5 +1,6 @@
+import type { GrammarIssue, GrammarResult } from '@shared/ipc'
 import { CONTEXTS, TONES } from '@shared/providers'
-import type { ProviderResult, TranslateCall } from './types'
+import type { GrammarCall, ProviderResult, TranslateCall } from './types'
 
 function contextLabel(id: TranslateCall['context']): string {
   return CONTEXTS.find((c) => c.id === id)?.label ?? id
@@ -61,4 +62,64 @@ export function parseProviderReply(raw: string): ProviderResult {
     translated: obj['translated'],
     detectedLanguage: typeof detected === 'string' && detected.length > 0 ? detected : null,
   }
+}
+
+/**
+ * Build the grammar-check instruction shared by all providers. The provider
+ * detects the text's own language (DI-4 — no hardcoded language list) and
+ * corrects it under the selected context + tone. Asks for a strict JSON reply
+ * so the adapter parses it with JSON.parse (no eval, invariant 8).
+ */
+export function buildGrammarPrompt(call: GrammarCall): string {
+  return [
+    'You are a grammar and writing assistant.',
+    'Detect the language of the user text yourself and check it in that same language.',
+    `Domain/context: ${contextLabel(call.context)}. Tone: ${toneLabel(call.tone)}.`,
+    'Correct grammar, spelling and phrasing to fit the requested tone and domain; keep the meaning.',
+    'Reply with ONLY a JSON object of the form',
+    '{"correctedText": "<whole corrected text>", "issues": [{"segment": "<exact erroneous span from the text>", "suggestion": "<replacement>", "explanation": "<short reason>", "type": "<category>"}]}.',
+    'segment must be copied verbatim from the text so it can be located. Give a short explanation and type per issue when possible.',
+    'If there are no issues, return the original text as correctedText and an empty issues array.',
+    'Do not wrap the JSON in markdown fences or add any commentary.',
+    '',
+    'Text to check:',
+    call.text,
+  ].join('\n')
+}
+
+function toGrammarIssue(raw: unknown): GrammarIssue | null {
+  if (!raw || typeof raw !== 'object') return null
+  const obj = raw as Record<string, unknown>
+  if (typeof obj['segment'] !== 'string' || typeof obj['suggestion'] !== 'string') return null
+  const explanation = obj['explanation']
+  const type = obj['type']
+  return {
+    segment: obj['segment'],
+    suggestion: obj['suggestion'],
+    // DI-6: explanation/type are best-effort — omit when absent, still valid.
+    ...(typeof explanation === 'string' && explanation.length > 0 ? { explanation } : {}),
+    ...(typeof type === 'string' && type.length > 0 ? { type } : {}),
+  }
+}
+
+/**
+ * Parse a provider's grammar reply into a GrammarResult. Requires a string
+ * `correctedText` and an array `issues`; malformed issues are dropped, but a
+ * missing correctedText or non-array issues throws so the adapter maps it to a
+ * ProviderError (AC-056). Never uses eval (invariant 8).
+ */
+export function parseGrammarReply(raw: string): GrammarResult {
+  const parsed: unknown = JSON.parse(stripJsonFences(raw))
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('grammar reply is not an object')
+  }
+  const obj = parsed as Record<string, unknown>
+  if (typeof obj['correctedText'] !== 'string') {
+    throw new Error('grammar reply missing "correctedText" string')
+  }
+  if (!Array.isArray(obj['issues'])) {
+    throw new Error('grammar reply missing "issues" array')
+  }
+  const issues = obj['issues'].map(toGrammarIssue).filter((i): i is GrammarIssue => i !== null)
+  return { correctedText: obj['correctedText'], issues }
 }

@@ -47,6 +47,9 @@ function fakeProvider(outcomes: (ProviderError | 'ok')[]): {
     async listModels(): Promise<ModelInfo[]> {
       return []
     },
+    async checkGrammar() {
+      return { correctedText: '', issues: [] }
+    },
   }
   return { provider, keysUsed }
 }
@@ -117,6 +120,9 @@ describe('runTranslation — rotation + auto-remove (D4)', () => {
       },
       async listModels(): Promise<ModelInfo[]> {
         return []
+      },
+      async checkGrammar() {
+        return { correctedText: '', issues: [] }
       },
     }
     const res = await runTranslation(req, provider, fakeStore(['k0']))

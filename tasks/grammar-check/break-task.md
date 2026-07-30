@@ -7,8 +7,9 @@ Source: `plan.md` (8 ordered tasks). Status legend: `pending` / `in_progress` / 
 1. **shared: grammar IPC contract** — `done`
    - channel `grammar:check`, `GrammarRequest`/`GrammarIssue`/`GrammarResult`, `GRAMMAR_CHECK_FAILED`, `Api.checkGrammar`. AC-046, AC-056.
    - `src/shared/ipc.ts`. Committed with tasks 5 & 8 (see grouping note).
-2. **main/adapters: grammar prompt + parser + `checkGrammar` per provider** — `pending`
+2. **main/adapters: grammar prompt + parser + `checkGrammar` per provider** — `done`
    - `buildGrammarPrompt`/`parseGrammarReply` in `prompt.ts`; `GrammarCall` + interface method in `types.ts`; implement gemini/openai/claude (D1). AC-046, AC-050, AC-055, AC-056.
+   - `types.ts`, `prompt.ts`(+tests), `gemini.ts`, `openai.ts`, `claude.ts`, `index.ts`; updated `translate.test.ts` fakes for the new interface method.
 3. **main/services: `grammar.ts`** — `pending`
    - model gate + `rotateOverKeys` + outcome→code mapping; unit tests. AC-051, AC-052, AC-053, AC-056.
 4. **main/ipc: `grammar.ts` guard + register** — `pending`
