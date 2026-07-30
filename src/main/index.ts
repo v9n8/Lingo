@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, shell, session, BrowserWindow } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { registerIpc } from './ipc'
+import { ensureLingoRoot } from './config/lingo-store'
 
 /**
  * Content-Security-Policy. Production is strict (no unsafe-inline/eval).
@@ -72,6 +73,10 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('com.v9n8lingo.app')
+
+  // Create the local storage boundary before anything could read/write it;
+  // whenReady guarantees userData is valid, first run creates it, relaunch is a no-op.
+  ensureLingoRoot()
 
   session.defaultSession.webRequest.onHeadersReceived((details, cb) => {
     cb({
