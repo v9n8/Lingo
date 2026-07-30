@@ -13,8 +13,9 @@ Source: `plan.md` (8 ordered tasks). Status legend: `pending` / `in_progress` / 
 3. **main/services: `grammar.ts`** — `done`
    - model gate + `rotateOverKeys` + outcome→code mapping; unit tests. AC-051, AC-052, AC-053, AC-056.
    - `src/main/services/grammar.ts` (+ `grammar.test.ts`, 7 tests). Reuses `KeyStorePort` + `rotateOverKeys`.
-4. **main/ipc: `grammar.ts` guard + register** — `pending`
+4. **main/ipc: `grammar.ts` guard + register** — `done`
    - `isGrammarRequest`, handler, wire into `ipc/index.ts`; unit tests. AC-051, AC-052, AC-054.
+   - `src/main/ipc/grammar.ts` (+ `grammar.test.ts`, 7 tests), registered in `ipc/index.ts`.
 5. **preload + renderer/lib/api: expose `checkGrammar`** — `done`
    - allowlisted preload method + bridge wrapper. AC-046, AC-054.
    - `src/preload/index.ts`, `src/renderer/src/lib/api.ts`. Committed in C1 (grouping note).
