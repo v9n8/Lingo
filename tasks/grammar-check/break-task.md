@@ -10,8 +10,9 @@ Source: `plan.md` (8 ordered tasks). Status legend: `pending` / `in_progress` / 
 2. **main/adapters: grammar prompt + parser + `checkGrammar` per provider** — `done`
    - `buildGrammarPrompt`/`parseGrammarReply` in `prompt.ts`; `GrammarCall` + interface method in `types.ts`; implement gemini/openai/claude (D1). AC-046, AC-050, AC-055, AC-056.
    - `types.ts`, `prompt.ts`(+tests), `gemini.ts`, `openai.ts`, `claude.ts`, `index.ts`; updated `translate.test.ts` fakes for the new interface method.
-3. **main/services: `grammar.ts`** — `pending`
+3. **main/services: `grammar.ts`** — `done`
    - model gate + `rotateOverKeys` + outcome→code mapping; unit tests. AC-051, AC-052, AC-053, AC-056.
+   - `src/main/services/grammar.ts` (+ `grammar.test.ts`, 7 tests). Reuses `KeyStorePort` + `rotateOverKeys`.
 4. **main/ipc: `grammar.ts` guard + register** — `pending`
    - `isGrammarRequest`, handler, wire into `ipc/index.ts`; unit tests. AC-051, AC-052, AC-054.
 5. **preload + renderer/lib/api: expose `checkGrammar`** — `done`
