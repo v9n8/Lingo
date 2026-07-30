@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
-import { Languages, Settings as SettingsIcon, Sun, Moon } from 'lucide-vue-next'
+import { FileText, Languages, Settings as SettingsIcon, Sun, Moon } from 'lucide-vue-next'
 import { useTheme } from '@/composables/use-theme'
 
 const { toggle } = useTheme()
@@ -16,6 +16,13 @@ const { toggle } = useTheme()
         active-class="text-foreground"
       >
         <Languages :size="16" /> Translate
+      </RouterLink>
+      <RouterLink
+        to="/document"
+        class="flex items-center gap-1 rounded-md px-2 py-1 text-sm text-muted hover:text-foreground"
+        active-class="text-foreground"
+      >
+        <FileText :size="16" /> Document
       </RouterLink>
       <RouterLink
         to="/settings"

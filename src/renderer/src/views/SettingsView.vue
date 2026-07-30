@@ -40,6 +40,10 @@ function onChangeDefaultModel(provider: Provider, event: Event): void {
   const value = (event.target as HTMLSelectElement).value
   if (value.length > 0) void settings.setDefaultModel(provider, value)
 }
+
+function onToggleConsent(event: Event): void {
+  void settings.setConsent((event.target as HTMLInputElement).checked)
+}
 </script>
 
 <template>
@@ -98,6 +102,20 @@ function onChangeDefaultModel(provider: Provider, event: Event): void {
           {{ toneLabel(t) }}
         </option>
       </select>
+    </section>
+
+    <section class="flex flex-col gap-2 rounded-md border border-border p-4">
+      <label class="flex items-center gap-2 text-sm font-medium">
+        <input
+          type="checkbox"
+          :checked="settings.consentCloud"
+          @change="onToggleConsent"
+        >
+        {{ COPY.consent.settingsLabel }}
+      </label>
+      <p class="text-xs text-muted">
+        {{ COPY.consent.settingsHint }}
+      </p>
     </section>
 
     <section

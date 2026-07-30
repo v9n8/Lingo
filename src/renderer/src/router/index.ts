@@ -6,6 +6,7 @@ export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: '/', name: 'translate', component: () => import('@/views/TranslateView.vue') },
+    { path: '/document', name: 'document', component: () => import('@/views/DocumentView.vue') },
     { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue') },
   ],
 })
