@@ -88,11 +88,28 @@ elif tool == 'Bash':
             deny(f"block-secrets.sh: command references sensitive file '{tok}'. {hint}")
 PY
 
-# Security gate: must fail CLOSED. If the evaluator can't run (python3 missing or
-# the script errors), DENY rather than silently allowing — this hook is the only
-# guard for secret reads via Bash (e.g. `cat .env`).
+# Resolve a runnable python3. Prefer stable absolute paths over a PATH-resolved
+# shim (e.g. pyenv): the shim can exit non-zero when its environment isn't
+# initialized in a subprocess, which previously made this guard fail closed and
+# deny every tool call. Skip any candidate that can't actually execute.
+PYBIN=""
+for cand in /usr/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do
+  if command -v "$cand" >/dev/null 2>&1 && "$cand" -c '' >/dev/null 2>&1; then
+    PYBIN="$cand"
+    break
+  fi
+done
+
+# Security gate: must fail CLOSED. If no interpreter can run or the script
+# errors, DENY rather than silently allowing — this hook is the only guard for
+# secret reads via Bash (e.g. `cat .env`).
+if [ -z "$PYBIN" ]; then
+  printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"block-secrets.sh: no runnable python3 found; denying to be safe. Install python3 or expose /usr/bin/python3."}}'
+  exit 0
+fi
+
 set +e
-DECISION=$(printf '%s' "$INPUT" | python3 -c "$PYCODE" 2>/dev/null)
+DECISION=$(printf '%s' "$INPUT" | "$PYBIN" -c "$PYCODE" 2>/dev/null)
 RC=$?
 set -e
 if [ "$RC" -ne 0 ]; then
