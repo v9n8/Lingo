@@ -50,6 +50,9 @@ function fakeProvider(outcomes: (ProviderError | 'ok')[]): {
       if (outcome instanceof ProviderError) throw outcome
       return { correctedText: 'I have an apple', issues: [{ segment: 'i has a apple', suggestion: 'I have an apple' }] }
     },
+    async translateImage() {
+      return { regions: [], detectedLanguage: null }
+    },
   }
   return { provider, keysUsed }
 }
@@ -120,6 +123,9 @@ describe('runGrammarCheck — model gate + rotation (D4)', () => {
       },
       async checkGrammar() {
         throw new Error('malformed body')
+      },
+      async translateImage() {
+        return { regions: [], detectedLanguage: null }
       },
     }
     const res = await runGrammarCheck(req, provider, fakeStore(['k0']))

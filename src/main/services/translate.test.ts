@@ -50,6 +50,9 @@ function fakeProvider(outcomes: (ProviderError | 'ok')[]): {
     async checkGrammar() {
       return { correctedText: '', issues: [] }
     },
+    async translateImage() {
+      return { regions: [], detectedLanguage: null }
+    },
   }
   return { provider, keysUsed }
 }
@@ -123,6 +126,9 @@ describe('runTranslation — rotation + auto-remove (D4)', () => {
       },
       async checkGrammar() {
         return { correctedText: '', issues: [] }
+      },
+      async translateImage() {
+        return { regions: [], detectedLanguage: null }
       },
     }
     const res = await runTranslation(req, provider, fakeStore(['k0']))
