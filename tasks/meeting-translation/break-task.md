@@ -85,5 +85,32 @@ Not built (would be Part 2): STT adapter/port, `wss://` WebSocket in main, `WS_A
 live bilingual subtitles, diarization labels, running-summary cadence, `STT_FAILED` code,
 `scripts/stt-probe.ts`. AC-090/091/092/097 and the STT-egress/live-render halves of AC-099/AC-100 remain
 GATED (MANUAL, verified with Part 2).
+
+## Verification evidence (full loop, this turn)
+
+- `pnpm typecheck` → exit 0.
+- `pnpm lint` → exit 0.
+- `pnpm test` → **32 files, 235 tests passed** (incl. session-store 4, meeting-session 10,
+  meeting-report 6, meeting IPC 8, use-meeting-sessions 5).
+- `pnpm build` → exit 0 (`MeetingView` chunk emitted).
+- Security invariants (IPC/preload touched) re-checked statically: preload adds only named methods (no raw
+  `ipcRenderer` / generic invoke); every meeting IPC arg validated in main (id charset + safeJoin double
+  guard, bounded title/transcript, known non-`auto` target); consent gate before any translate egress;
+  egress only via the existing translate service → `assertAllowlisted`; key never in any meeting
+  type/Result; report returns basename only; `MeetingView` renders `{{ }}` only (no `v-html`); no new
+  network host; no `any`.
+
+## Deviations from plan (with reason)
+
+1. **Preload + renderer `api.ts` wiring landed in the P1-T1 commit** (plan grouped them under P1-T6).
+   Reason: `Api` is a compile-time contract; adding its methods without implementing them in the preload
+   bridge breaks `pnpm typecheck`, and the HARD-GATE requires every commit to typecheck clean. The three
+   new `ERROR_TEXT` entries landed in P1-T1 for the same reason (exhaustive `Record<ErrorCode, string>`).
+2. **On-end summary is assembled deterministically from the transcript** (`assembleSummary`), not via a
+   provider "generate" call. Reason: no summarize/generate capability exists on the provider port (only
+   translate/grammar/image/list-models); adding one would touch all three adapters + network — out of the
+   non-STT Part-1 slice. AC-093 only requires the session to persist with a populated `summary`; the AI /
+   running-summary refinement is explicitly Part 2 (OQ-D5). Report export DOES translate via the existing
+   translate flow (AC-095/AC-099).
 </content>
 </invoke>
