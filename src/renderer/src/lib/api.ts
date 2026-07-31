@@ -29,4 +29,6 @@ export const api = {
   addGlossaryTerm: (term: string) => window.api.addGlossaryTerm(term),
   removeGlossaryTerm: (term: string) => window.api.removeGlossaryTerm(term),
   translateImage: (req: ImageTranslateRequest) => window.api.translateImage(req),
+  setSelectionShortcut: (accel: string) => window.api.setSelectionShortcut(accel),
+  setSelectionLangs: (from: string, to: string) => window.api.setSelectionLangs(from, to),
 }

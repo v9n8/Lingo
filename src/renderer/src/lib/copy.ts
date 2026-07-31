@@ -26,6 +26,15 @@ export const COPY = {
     defaultsHeading: 'Mặc định chung',
     defaultContextLabel: 'Ngữ cảnh mặc định',
     defaultToneLabel: 'Giọng điệu mặc định',
+    selectionHeading: 'Dịch ngoài app',
+    selectionHint:
+      'Sao chép (Cmd+C) đoạn cần dịch ở app khác rồi bấm phím tắt: bản dịch hiện ở popup nhỏ gần con trỏ.',
+    shortcutLabel: 'Phím tắt',
+    recordButton: 'Ghi phím tắt',
+    recordingButton: 'Nhấn tổ hợp phím…',
+    selectionFromLabel: 'Ngôn ngữ nguồn',
+    selectionToLabel: 'Ngôn ngữ đích',
+    selectionConsentHint: 'Cần bật tùy chọn gửi nội dung lên cloud ở trên để dùng dịch ngoài app.',
   },
   translate: {
     providerLabel: 'Nhà cung cấp',
