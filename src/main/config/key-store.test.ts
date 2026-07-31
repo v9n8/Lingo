@@ -22,6 +22,7 @@ import {
   getSelectionShortcut,
   isModelAllowed,
   removeKeyAt,
+  removeModel,
   setActiveProvider,
   setConsent,
   setDefaultModel,
@@ -151,6 +152,42 @@ describe('key-store — model sync & defaults (AC-033/034/035/043/044/AC-038)', 
     addKey('gemini', 'sk-supersecret')
     setModels('gemini', [{ id: 'a', displayName: 'A' }])
     expect(JSON.stringify(getMetadata())).not.toContain('sk-supersecret')
+  })
+})
+
+describe('key-store — delete model & tombstone (AC-006/007/008)', () => {
+  it('AC-006: removeModel drops the model from the synced set', () => {
+    setModels('gemini', [{ id: 'a', displayName: 'A' }, { id: 'b', displayName: 'B' }])
+    removeModel('gemini', 'a')
+    expect(getModels('gemini').map((m) => m.id)).toEqual(['b'])
+  })
+
+  it('AC-007: deleting the default model clears defaultModel', () => {
+    setModels('openai', [{ id: 'gpt-x', displayName: 'GPT X' }])
+    setDefaultModel('openai', 'gpt-x')
+    removeModel('openai', 'gpt-x')
+    expect(getDefaultModel('openai')).toBeNull()
+  })
+
+  it('AC-008: a tombstoned model is not re-added on the next setModels', () => {
+    setModels('gemini', [{ id: 'a', displayName: 'A' }, { id: 'b', displayName: 'B' }])
+    removeModel('gemini', 'a')
+    setModels('gemini', [{ id: 'a', displayName: 'A' }, { id: 'b', displayName: 'B' }])
+    expect(getModels('gemini').map((m) => m.id)).toEqual(['b'])
+  })
+
+  it('records the tombstone once (dedup) even when removeModel runs twice', () => {
+    setModels('gemini', [{ id: 'a', displayName: 'A' }])
+    removeModel('gemini', 'a')
+    removeModel('gemini', 'a') // second call after it is already gone
+    const onDisk = JSON.parse(readFileSync(configPath, 'utf-8'))
+    expect(onDisk.deletedModels.gemini).toEqual(['a'])
+  })
+
+  it('a legacy config (no deletedModels field) loads with empty tombstones', () => {
+    writeFileSync(configPath, JSON.stringify({ providers: { gemini: [], openai: [] } }))
+    setModels('gemini', [{ id: 'a', displayName: 'A' }])
+    expect(getModels('gemini').map((m) => m.id)).toEqual(['a']) // nothing tombstoned → added
   })
 })
 
