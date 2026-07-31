@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import type { ContextId, Provider, ToneId } from '@shared/providers'
 import { DEFAULT_CONTEXT, DEFAULT_MODELS, DEFAULT_TONE, PROVIDERS, isContextId, isProvider, isToneId } from '@shared/providers'
 import type { ModelMetadata, SettingsData } from '@shared/ipc'
+import { DEFAULT_SELECTION_SHORTCUT } from '@shared/ipc'
+import { isKnownLanguage } from '@shared/types'
 import type { ModelInfo } from '../adapters/providers'
 import { configFilePath } from './paths'
 
@@ -26,7 +28,15 @@ interface ConfigShape {
   defaultContext: ContextId
   defaultTone: ToneId
   consentCloud: boolean // D8 — non-secret cloud-data consent; never a key/secret
+  // H3 — quick-translate settings; non-secret, legacy-safe (absent → defaults).
+  selectionShortcut: string
+  selectionFrom: string
+  selectionTo: string
 }
+
+// H3 defaults: detect source, translate to Vietnamese (the app's UI language).
+const DEFAULT_SELECTION_FROM = 'auto'
+const DEFAULT_SELECTION_TO = 'vi'
 
 function emptyProviders(): Record<Provider, string[]> {
   return { gemini: [], claude: [], openai: [] }
@@ -49,6 +59,9 @@ function defaultConfig(): ConfigShape {
     defaultContext: DEFAULT_CONTEXT,
     defaultTone: DEFAULT_TONE,
     consentCloud: false,
+    selectionShortcut: DEFAULT_SELECTION_SHORTCUT,
+    selectionFrom: DEFAULT_SELECTION_FROM,
+    selectionTo: DEFAULT_SELECTION_TO,
   }
 }
 
@@ -118,6 +131,13 @@ function readConfig(): ConfigShape {
       // Legacy files (pre-Epic-C) lack the flag → default false: no cloud send
       // without an explicit opt-in (D8, AC-071).
       consentCloud: obj['consentCloud'] === true,
+      // Pre-Epic-H files lack these → fall back to the defaults (legacy-safe, H3).
+      selectionShortcut:
+        typeof obj['selectionShortcut'] === 'string' && (obj['selectionShortcut'] as string).length > 0
+          ? (obj['selectionShortcut'] as string)
+          : DEFAULT_SELECTION_SHORTCUT,
+      selectionFrom: isKnownLanguage(obj['selectionFrom']) ? obj['selectionFrom'] : DEFAULT_SELECTION_FROM,
+      selectionTo: isKnownLanguage(obj['selectionTo']) ? obj['selectionTo'] : DEFAULT_SELECTION_TO,
     }
   } catch {
     // Missing/corrupt config is a normal first-run state, not an error to surface.
@@ -228,6 +248,43 @@ export function setDefaults(context: ContextId, tone: ToneId): void {
   writeConfig(config)
 }
 
+/** The persisted global selection accelerator (H3). Read at startup by main. */
+export function getSelectionShortcut(): string {
+  return readConfig().selectionShortcut
+}
+
+export function setSelectionShortcut(accel: string): void {
+  const config = readConfig()
+  config.selectionShortcut = accel
+  writeConfig(config)
+}
+
+export function getSelectionLangs(): { from: string; to: string } {
+  const config = readConfig()
+  return { from: config.selectionFrom, to: config.selectionTo }
+}
+
+export function setSelectionLangs(from: string, to: string): void {
+  const config = readConfig()
+  config.selectionFrom = from
+  config.selectionTo = to
+  writeConfig(config)
+}
+
+/**
+ * The model the quick-translate flow should use for a provider: the saved default
+ * when still enabled, else the first enabled model, else the hardcoded fallback
+ * (mirrors the renderer's defaultModelFor — DJ6). The result always satisfies
+ * isModelAllowed, so the shortcut flow never trips the model gate.
+ */
+export function getPreferredModel(provider: Provider): string {
+  const enabled = getModels(provider).filter((m) => m.enabled)
+  const saved = getDefaultModel(provider)
+  if (saved && enabled.some((m) => m.id === saved)) return saved
+  if (enabled.length > 0) return enabled[0].id
+  return DEFAULT_MODELS[provider]
+}
+
 /**
  * A requested model is allowed iff it is in the provider's enabled synced set;
  * when the provider has NOT been synced yet, only the hardcoded fallback is
@@ -252,6 +309,9 @@ export function getMetadata(): SettingsData {
     defaultContext: config.defaultContext,
     defaultTone: config.defaultTone,
     consentCloud: config.consentCloud,
+    selectionShortcut: config.selectionShortcut,
+    selectionFrom: config.selectionFrom,
+    selectionTo: config.selectionTo,
     providers: PROVIDERS.map((provider) => {
       const keys = config.providers[provider]
       return {

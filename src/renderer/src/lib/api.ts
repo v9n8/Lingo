@@ -1,4 +1,12 @@
-import type { DocumentSaveRequest, DocumentTranslateRequest, GrammarRequest, TranslateRequest } from '@shared/ipc'
+import type {
+  DocumentSaveRequest,
+  DocumentTranslateRequest,
+  GrammarRequest,
+  ImageTranslateRequest,
+  MeetingSession,
+  ReportExportRequest,
+  TranslateRequest,
+} from '@shared/ipc'
 import type { ContextId, Provider, ToneId } from '@shared/providers'
 
 // Thin wrappers over the preload bridge. Views/composables/stores depend on
@@ -22,4 +30,13 @@ export const api = {
   getGlossary: () => window.api.getGlossary(),
   addGlossaryTerm: (term: string) => window.api.addGlossaryTerm(term),
   removeGlossaryTerm: (term: string) => window.api.removeGlossaryTerm(term),
+  translateImage: (req: ImageTranslateRequest) => window.api.translateImage(req),
+  setSelectionShortcut: (accel: string) => window.api.setSelectionShortcut(accel),
+  setSelectionLangs: (from: string, to: string) => window.api.setSelectionLangs(from, to),
+  listMeetingSessions: () => window.api.listMeetingSessions(),
+  getMeetingSession: (sessionId: string) => window.api.getMeetingSession(sessionId),
+  renameMeetingSession: (sessionId: string, title: string) => window.api.renameMeetingSession(sessionId, title),
+  pinMeetingSession: (sessionId: string, pinned: boolean) => window.api.pinMeetingSession(sessionId, pinned),
+  endMeetingSession: (session: MeetingSession) => window.api.endMeetingSession(session),
+  exportMeetingReport: (req: ReportExportRequest) => window.api.exportMeetingReport(req),
 }

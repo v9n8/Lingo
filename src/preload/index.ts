@@ -24,6 +24,15 @@ const api: Api = {
   getGlossary: () => ipcRenderer.invoke(IPC.glossaryGet),
   addGlossaryTerm: (term) => ipcRenderer.invoke(IPC.glossaryAdd, term),
   removeGlossaryTerm: (term) => ipcRenderer.invoke(IPC.glossaryRemove, term),
+  translateImage: (req) => ipcRenderer.invoke(IPC.imageTranslate, req),
+  setSelectionShortcut: (accel) => ipcRenderer.invoke(IPC.settingsSetShortcut, accel),
+  setSelectionLangs: (from, to) => ipcRenderer.invoke(IPC.settingsSetSelectionLangs, from, to),
+  listMeetingSessions: () => ipcRenderer.invoke(IPC.meetingSessionList),
+  getMeetingSession: (sessionId) => ipcRenderer.invoke(IPC.meetingSessionGet, sessionId),
+  renameMeetingSession: (sessionId, title) => ipcRenderer.invoke(IPC.meetingSessionRename, sessionId, title),
+  pinMeetingSession: (sessionId, pinned) => ipcRenderer.invoke(IPC.meetingSessionPin, sessionId, pinned),
+  endMeetingSession: (session) => ipcRenderer.invoke(IPC.meetingSessionEnd, session),
+  exportMeetingReport: (req) => ipcRenderer.invoke(IPC.meetingReportExport, req),
 }
 
 contextBridge.exposeInMainWorld('api', api)

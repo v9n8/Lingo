@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { Trash2 } from 'lucide-vue-next'
 import { CONTEXTS, PROVIDER_OPTIONS, TONES } from '@shared/providers'
 import type { ContextId, Provider, ToneId } from '@shared/providers'
 import type { ErrorCode } from '@shared/ipc'
+import { LANGUAGES } from '@shared/types'
 import { useSettingsStore } from '@/stores/settings.store'
 import { COPY, ERROR_TEXT, contextLabel, toneLabel } from '@/lib/copy'
 
 const settings = useSettingsStore()
 const draftKeys = reactive<Record<Provider, string>>({ gemini: '', claude: '', openai: '' })
+
+// Target can't be "detect" — that only makes sense as a source.
+const targetLanguages = computed(() => LANGUAGES.filter((l) => l.code !== 'auto'))
 
 onMounted(() => settings.refresh())
 
@@ -43,6 +47,55 @@ function onChangeDefaultModel(provider: Provider, event: Event): void {
 
 function onToggleConsent(event: Event): void {
   void settings.setConsent((event.target as HTMLInputElement).checked)
+}
+
+// Record-a-shortcut: enter recording mode, then translate the next real key
+// combo into an Electron accelerator. Main re-validates it (invariant 3) — the
+// renderer only proposes a string.
+const recording = ref(false)
+const MODIFIER_KEYS = ['Control', 'Shift', 'Alt', 'Meta']
+
+function normalizeKey(key: string): string | null {
+  if (key.length === 1 && /[a-z0-9]/i.test(key)) return key.toUpperCase()
+  if (/^F([1-9]|1[0-9]|2[0-4])$/.test(key)) return key
+  const named: Record<string, string> = {
+    ' ': 'Space',
+    Enter: 'Return',
+    Tab: 'Tab',
+    Escape: 'Escape',
+    ArrowUp: 'Up',
+    ArrowDown: 'Down',
+    ArrowLeft: 'Left',
+    ArrowRight: 'Right',
+  }
+  return named[key] ?? null
+}
+
+function startRecording(): void {
+  recording.value = true
+}
+
+function onShortcutKeydown(event: KeyboardEvent): void {
+  if (!recording.value) return
+  event.preventDefault()
+  if (MODIFIER_KEYS.includes(event.key)) return // wait for the non-modifier key
+  const mods: string[] = []
+  if (event.ctrlKey) mods.push('Control')
+  if (event.metaKey) mods.push('Command')
+  if (event.altKey) mods.push('Alt')
+  if (event.shiftKey) mods.push('Shift')
+  const main = normalizeKey(event.key)
+  recording.value = false
+  if (mods.length === 0 || !main) return // an accelerator needs a modifier + key
+  void settings.setSelectionShortcut([...mods, main].join('+'))
+}
+
+function onChangeSelectionFrom(event: Event): void {
+  void settings.setSelectionLangs((event.target as HTMLSelectElement).value, settings.selectionTo)
+}
+
+function onChangeSelectionTo(event: Event): void {
+  void settings.setSelectionLangs(settings.selectionFrom, (event.target as HTMLSelectElement).value)
 }
 </script>
 
@@ -115,6 +168,63 @@ function onToggleConsent(event: Event): void {
       </label>
       <p class="text-xs text-muted">
         {{ COPY.consent.settingsHint }}
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-3 rounded-md border border-border p-4">
+      <label class="text-sm font-medium">{{ COPY.settings.selectionHeading }}</label>
+      <p class="text-xs text-muted">
+        {{ COPY.settings.selectionHint }}
+      </p>
+
+      <label class="text-xs font-medium text-muted">{{ COPY.settings.shortcutLabel }}</label>
+      <div class="flex items-center gap-2">
+        <code class="rounded-md border border-border bg-surface px-2 py-1 text-sm">{{ settings.selectionShortcut }}</code>
+        <button
+          class="rounded-md border border-border px-3 py-1 text-sm disabled:opacity-50"
+          :disabled="settings.saving"
+          @click="startRecording"
+          @keydown="onShortcutKeydown"
+        >
+          {{ recording ? COPY.settings.recordingButton : COPY.settings.recordButton }}
+        </button>
+      </div>
+
+      <label class="text-xs font-medium text-muted">{{ COPY.settings.selectionFromLabel }}</label>
+      <select
+        :value="settings.selectionFrom"
+        class="rounded-md border border-border bg-surface px-2 py-1 text-sm"
+        @change="onChangeSelectionFrom"
+      >
+        <option
+          v-for="l in LANGUAGES"
+          :key="l.code"
+          :value="l.code"
+        >
+          {{ l.label }}
+        </option>
+      </select>
+
+      <label class="text-xs font-medium text-muted">{{ COPY.settings.selectionToLabel }}</label>
+      <select
+        :value="settings.selectionTo"
+        class="rounded-md border border-border bg-surface px-2 py-1 text-sm"
+        @change="onChangeSelectionTo"
+      >
+        <option
+          v-for="l in targetLanguages"
+          :key="l.code"
+          :value="l.code"
+        >
+          {{ l.label }}
+        </option>
+      </select>
+
+      <p
+        v-if="!settings.consentCloud"
+        class="text-xs text-danger"
+      >
+        {{ COPY.settings.selectionConsentHint }}
       </p>
     </section>
 

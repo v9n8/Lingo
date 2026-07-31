@@ -1,8 +1,23 @@
 import type { GrammarResult } from '@shared/ipc'
 import { PROVIDER_ORIGINS, assertAllowlisted } from './origins'
-import { buildGrammarPrompt, buildTranslatePrompt, parseGrammarReply, parseProviderReply } from './prompt'
+import {
+  buildGrammarPrompt,
+  buildImageTranslatePrompt,
+  buildTranslatePrompt,
+  parseGrammarReply,
+  parseImageReply,
+  parseProviderReply,
+} from './prompt'
 import { ProviderError, classifyHttpStatus } from './types'
-import type { GrammarCall, ModelInfo, ProviderResult, TranslateCall, TranslationProvider } from './types'
+import type {
+  GrammarCall,
+  ImageProviderResult,
+  ImageTranslateCall,
+  ModelInfo,
+  ProviderResult,
+  TranslateCall,
+  TranslationProvider,
+} from './types'
 
 // Anthropic Messages + Models APIs. Endpoints/headers grounded on the current
 // Anthropic reference: Messages POST /v1/messages, Models GET /v1/models, both
@@ -111,5 +126,39 @@ export const claudeProvider: TranslationProvider = {
     }
 
     return parseGrammarReply(firstText(await res.json()))
+  },
+
+  async translateImage(call: ImageTranslateCall, apiKey: string): Promise<ImageProviderResult> {
+    assertAllowlisted(MESSAGES_ENDPOINT)
+
+    const res = await fetch(MESSAGES_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': ANTHROPIC_VERSION,
+      },
+      body: JSON.stringify({
+        model: call.model,
+        max_tokens: MAX_TOKENS,
+        messages: [
+          {
+            role: 'user',
+            // Same /v1/messages endpoint as text; the image rides as a base64
+            // image block — no new host (invariant 7). MIME is main-derived.
+            content: [
+              { type: 'text', text: buildImageTranslatePrompt(call) },
+              { type: 'image', source: { type: 'base64', media_type: call.mimeType, data: call.imageBase64 } },
+            ],
+          },
+        ],
+      }),
+    })
+
+    if (!res.ok) {
+      throw new ProviderError(classifyHttpStatus(res.status), `Anthropic responded ${res.status}`)
+    }
+
+    return parseImageReply(firstText(await res.json()))
   },
 }

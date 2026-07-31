@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
 import type { Result, SettingsData } from '@shared/ipc'
 import { isContextId, isProvider, isToneId } from '@shared/providers'
+import { isKnownLanguage } from '@shared/types'
 import {
   addKey,
   getSettings,
@@ -11,8 +12,11 @@ import {
   setDefaultModel,
   setDefaults,
   setModelEnabled,
+  setSelectionLangs,
+  setSelectionShortcut,
   syncModels,
 } from '../services/settings'
+import { isValidAccelerator, reregister } from '../shortcut'
 
 function invalidProvider(): Result<SettingsData> {
   return { ok: false, error: { code: 'INVALID_PROVIDER', message: 'Unknown provider' } }
@@ -80,5 +84,21 @@ export function registerSettingsIpc(): void {
   ipcMain.handle(IPC.settingsSetConsent, (_e, consent: unknown): Result<SettingsData> => {
     if (typeof consent !== 'boolean') return invalidInput('consent must be a boolean')
     return setConsent(consent)
+  })
+
+  // Accelerator is untrusted renderer input (invariant 3, AC-086): reject unless
+  // it matches the strict allowlist AND globalShortcut.register succeeds. On
+  // failure the old binding is kept and nothing is persisted.
+  ipcMain.handle(IPC.settingsSetShortcut, (_e, accel: unknown): Result<SettingsData> => {
+    if (typeof accel !== 'string' || !isValidAccelerator(accel)) return invalidInput('Invalid shortcut')
+    if (!reregister(accel)) return invalidInput('Shortcut is invalid or already in use')
+    return setSelectionShortcut(accel)
+  })
+
+  // Language codes are validated against the frozen list (invariant 3).
+  ipcMain.handle(IPC.settingsSetSelectionLangs, (_e, from: unknown, to: unknown): Result<SettingsData> => {
+    if (!isKnownLanguage(from)) return invalidInput('Unknown source language')
+    if (!isKnownLanguage(to)) return invalidInput('Unknown target language')
+    return setSelectionLangs(from, to)
   })
 }

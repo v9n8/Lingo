@@ -83,3 +83,14 @@ export function setDefaults(context: ContextId, tone: ToneId): Result<SettingsDa
 export function setConsent(consent: boolean): Result<SettingsData> {
   return persist(() => keyStore.setConsent(consent))
 }
+
+/** Persist the selection shortcut (H3, AC-086). The accelerator is validated and
+ *  registered by the caller (ipc/settings → shortcut) before this persists it. */
+export function setSelectionShortcut(accel: string): Result<SettingsData> {
+  return persist(() => keyStore.setSelectionShortcut(accel))
+}
+
+/** Persist the quick-translate language pair (H3). Codes validated by the caller. */
+export function setSelectionLangs(from: string, to: string): Result<SettingsData> {
+  return persist(() => keyStore.setSelectionLangs(from, to))
+}

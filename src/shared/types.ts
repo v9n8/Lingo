@@ -17,3 +17,8 @@ export const LANGUAGES: readonly LanguageOption[] = [
   { code: 'ko', label: 'Korean' },
   { code: 'fr', label: 'French' },
 ] as const
+
+/** Runtime guard — main validates a renderer-supplied language code (invariant 3). */
+export function isKnownLanguage(x: unknown): x is string {
+  return typeof x === 'string' && LANGUAGES.some((l) => l.code === x)
+}

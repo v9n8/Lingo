@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { Api } from '@shared/ipc'
+import type { Api, PopupApi } from '@shared/ipc'
 
 declare module '*.vue' {
   import type { DefineComponent } from 'vue'
@@ -9,7 +9,9 @@ declare module '*.vue' {
 
 declare global {
   interface Window {
-    // The allowlisted preload bridge — the renderer's ONLY channel to main.
+    // The allowlisted preload bridge — the main window's ONLY channel to main.
     api: Api
+    // The dedicated least-privilege popup bridge (popup window only; invariant 2).
+    popupApi: PopupApi
   }
 }

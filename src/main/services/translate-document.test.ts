@@ -49,6 +49,9 @@ function echoProvider(): { provider: TranslationProvider; calls: TranslateCall[]
     async checkGrammar() {
       return { correctedText: '', issues: [] }
     },
+    async translateImage() {
+      return { regions: [], detectedLanguage: null }
+    },
   }
   return { provider, calls }
 }
@@ -143,6 +146,9 @@ describe('runDocumentTranslation', () => {
       async checkGrammar() {
         return { correctedText: '', issues: [] }
       },
+      async translateImage() {
+        return { regions: [], detectedLanguage: null }
+      },
     }
     const res = await runDocumentTranslation(req, provider, fakeStore(), fakeReader('x'))
     expect(res.ok).toBe(false)
@@ -167,6 +173,9 @@ describe('runDocumentTranslation', () => {
       },
       async checkGrammar() {
         return { correctedText: '', issues: [] }
+      },
+      async translateImage() {
+        return { regions: [], detectedLanguage: null }
       },
     }
     const res = await runDocumentTranslation(req, provider, store, fakeReader('x'))

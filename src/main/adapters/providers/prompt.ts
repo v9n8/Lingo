@@ -1,6 +1,6 @@
-import type { GrammarIssue, GrammarResult } from '@shared/ipc'
+import type { GrammarIssue, GrammarResult, ImageBBox, ImageTextRegion } from '@shared/ipc'
 import { CONTEXTS, TONES } from '@shared/providers'
-import type { GrammarCall, ProviderResult, TranslateCall } from './types'
+import type { GrammarCall, ImageProviderResult, ImageTranslateCall, ProviderResult, TranslateCall } from './types'
 
 function contextLabel(id: TranslateCall['context']): string {
   return CONTEXTS.find((c) => c.id === id)?.label ?? id
@@ -137,4 +137,75 @@ export function parseGrammarReply(raw: string): GrammarResult {
   }
   const issues = obj['issues'].map(toGrammarIssue).filter((i): i is GrammarIssue => i !== null)
   return { correctedText: obj['correctedText'], issues }
+}
+
+/**
+ * Build the multimodal OCR+translate instruction (FR-B4). Carries the same
+ * context + tone as text translation and asks for a strict JSON reply with one
+ * region per text block; the bbox is NORMALIZED (0..1) and best-effort — the
+ * model returns null when it cannot localize (OQ-B1). Parsed with JSON.parse, no
+ * eval (invariant 8). The image itself is attached by each adapter as a separate
+ * part, so this prompt is provider-agnostic.
+ */
+export function buildImageTranslatePrompt(call: ImageTranslateCall): string {
+  const source = call.from === 'auto' ? 'auto-detect the source language' : `source language "${call.from}"`
+  return [
+    'You are an OCR and translation engine for images.',
+    'Read every text region in the attached image and translate it.',
+    `Translate from ${source} into target language "${call.to}".`,
+    `Domain/context: ${contextLabel(call.context)}. Tone: ${toneLabel(call.tone)}.`,
+    'For each distinct text region return its source text, its translation, and a bounding box.',
+    'The bounding box must be NORMALIZED to the image: x, y, w, h each a number in 0..1',
+    '(x,y = top-left corner; w,h = width/height as fractions). If you cannot locate a region, set its bbox to null.',
+    'Reply with ONLY a JSON object of the form',
+    '{"regions": [{"bbox": {"x": 0.1, "y": 0.1, "w": 0.3, "h": 0.05}, "sourceText": "<original>", "translatedText": "<translation>"}], "detectedLanguage": "<ISO code or null>"}.',
+    'Set detectedLanguage to the detected source language code when auto-detecting, otherwise null.',
+    'If the image contains no text, return an empty regions array.',
+    'Do not wrap the JSON in markdown fences or add any commentary.',
+  ].join('\n')
+}
+
+function toBBox(raw: unknown): ImageBBox | null {
+  if (!raw || typeof raw !== 'object') return null
+  const obj = raw as Record<string, unknown>
+  const { x, y, w, h } = obj
+  if (typeof x !== 'number' || typeof y !== 'number' || typeof w !== 'number' || typeof h !== 'number') return null
+  // Best-effort: a coordinate outside [0..1] is unusable for the overlay, so drop
+  // the box and let the renderer fall back to a list row (OQ-B1).
+  const inRange = [x, y, w, h].every((n) => Number.isFinite(n) && n >= 0 && n <= 1)
+  return inRange ? { x, y, w, h } : null
+}
+
+function toRegion(raw: unknown): ImageTextRegion | null {
+  if (!raw || typeof raw !== 'object') return null
+  const obj = raw as Record<string, unknown>
+  if (typeof obj['sourceText'] !== 'string' || typeof obj['translatedText'] !== 'string') return null
+  return {
+    bbox: toBBox(obj['bbox']),
+    sourceText: obj['sourceText'],
+    translatedText: obj['translatedText'],
+  }
+}
+
+/**
+ * Parse a provider's image reply into an ImageProviderResult. Requires a
+ * `regions` array; malformed regions are dropped, a bad bbox degrades to null,
+ * but a missing/non-array `regions` throws so the adapter maps it to a
+ * ProviderError (AC-080). Never uses eval (invariant 8).
+ */
+export function parseImageReply(raw: string): ImageProviderResult {
+  const parsed: unknown = JSON.parse(stripJsonFences(raw))
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('image reply is not an object')
+  }
+  const obj = parsed as Record<string, unknown>
+  if (!Array.isArray(obj['regions'])) {
+    throw new Error('image reply missing "regions" array')
+  }
+  const regions = obj['regions'].map(toRegion).filter((r): r is ImageTextRegion => r !== null)
+  const detected = obj['detectedLanguage']
+  return {
+    regions,
+    detectedLanguage: typeof detected === 'string' && detected.length > 0 ? detected : null,
+  }
 }

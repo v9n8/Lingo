@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { buildGrammarPrompt, buildTranslatePrompt, parseGrammarReply, parseProviderReply } from './prompt'
+import {
+  buildGrammarPrompt,
+  buildImageTranslatePrompt,
+  buildTranslatePrompt,
+  parseGrammarReply,
+  parseImageReply,
+  parseProviderReply,
+} from './prompt'
 
 describe('buildTranslatePrompt (AC-002 — context + tone reach the provider)', () => {
   it('embeds the selected context and tone labels', () => {
@@ -117,5 +124,64 @@ describe('parseGrammarReply (AC-056)', () => {
     expect(() => parseGrammarReply('not json')).toThrow()
     expect(() => parseGrammarReply('{"issues":[]}')).toThrow()
     expect(() => parseGrammarReply('{"correctedText":"x","issues":"nope"}')).toThrow()
+  })
+})
+
+describe('buildImageTranslatePrompt (FR-B4 — context + tone + normalized bbox)', () => {
+  const call = { imageBase64: 'AAA', mimeType: 'image/png', from: 'auto', to: 'vi', context: 'it', tone: 'polite', model: 'gpt-4o-mini' } as const
+
+  it('embeds context/tone, the language pair and the normalized-bbox instruction', () => {
+    const prompt = buildImageTranslatePrompt(call)
+    expect(prompt).toContain('IT / Technical')
+    expect(prompt).toContain('Polite')
+    expect(prompt).toContain('auto-detect the source language')
+    expect(prompt).toContain('NORMALIZED')
+    expect(prompt).toContain('sourceText')
+  })
+
+  it('does not embed the image bytes in the prompt (image rides a separate part)', () => {
+    expect(buildImageTranslatePrompt(call)).not.toContain('AAA')
+  })
+})
+
+describe('parseImageReply (AC-079/AC-080 — JSON.parse, nullable bbox)', () => {
+  it('parses regions with a valid normalized bbox and detectedLanguage', () => {
+    const raw = JSON.stringify({
+      regions: [{ bbox: { x: 0.1, y: 0.2, w: 0.3, h: 0.05 }, sourceText: 'hello', translatedText: 'xin chào' }],
+      detectedLanguage: 'en',
+    })
+    expect(parseImageReply(raw)).toEqual({
+      regions: [{ bbox: { x: 0.1, y: 0.2, w: 0.3, h: 0.05 }, sourceText: 'hello', translatedText: 'xin chào' }],
+      detectedLanguage: 'en',
+    })
+  })
+
+  it('degrades a null/out-of-range/malformed bbox to null (list fallback, OQ-B1)', () => {
+    const raw = JSON.stringify({
+      regions: [
+        { bbox: null, sourceText: 'a', translatedText: 'b' },
+        { bbox: { x: 2, y: 0, w: 0.1, h: 0.1 }, sourceText: 'c', translatedText: 'd' },
+        { bbox: { x: 0.1 }, sourceText: 'e', translatedText: 'f' },
+      ],
+      detectedLanguage: null,
+    })
+    const out = parseImageReply(raw)
+    expect(out.regions.map((r) => r.bbox)).toEqual([null, null, null])
+    expect(out.detectedLanguage).toBeNull()
+  })
+
+  it('strips markdown fences and drops malformed regions', () => {
+    const raw = '```json\n' + JSON.stringify({ regions: [{ sourceText: 'a' }, { sourceText: 'x', translatedText: 'y' }] }) + '\n```'
+    expect(parseImageReply(raw).regions).toEqual([{ bbox: null, sourceText: 'x', translatedText: 'y' }])
+  })
+
+  it('returns an empty regions array when the image has no text', () => {
+    expect(parseImageReply('{"regions":[],"detectedLanguage":null}')).toEqual({ regions: [], detectedLanguage: null })
+  })
+
+  it('throws on a malformed shape (→ IMAGE_TRANSLATE_FAILED, no eval)', () => {
+    expect(() => parseImageReply('not json')).toThrow()
+    expect(() => parseImageReply('{"detectedLanguage":"en"}')).toThrow()
+    expect(() => parseImageReply('{"regions":"nope"}')).toThrow()
   })
 })

@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import type { ModelMetadata, ProviderMetadata, Result, SettingsData } from '@shared/ipc'
 import type { ContextId, Provider, ToneId } from '@shared/providers'
 import { DEFAULT_CONTEXT, DEFAULT_MODELS, DEFAULT_TONE } from '@shared/providers'
+import { DEFAULT_SELECTION_SHORTCUT } from '@shared/ipc'
 import { api } from '@/lib/api'
 
 // Client state only — the store holds provider metadata (key counts/labels,
@@ -14,6 +15,9 @@ export const useSettingsStore = defineStore('settings', () => {
   const defaultContext = ref<ContextId>(DEFAULT_CONTEXT)
   const defaultTone = ref<ToneId>(DEFAULT_TONE)
   const consentCloud = ref(false)
+  const selectionShortcut = ref<string>(DEFAULT_SELECTION_SHORTCUT)
+  const selectionFrom = ref<string>('auto')
+  const selectionTo = ref<string>('vi')
   const glossary = ref<string[]>([])
   const saving = ref(false)
   const syncing = reactive<Record<Provider, boolean>>({ gemini: false, claude: false, openai: false })
@@ -25,6 +29,9 @@ export const useSettingsStore = defineStore('settings', () => {
     defaultContext.value = data.defaultContext
     defaultTone.value = data.defaultTone
     consentCloud.value = data.consentCloud
+    selectionShortcut.value = data.selectionShortcut
+    selectionFrom.value = data.selectionFrom
+    selectionTo.value = data.selectionTo
   }
 
   const activeMetadata = computed(() => providers.value.find((p) => p.provider === activeProvider.value))
@@ -80,6 +87,9 @@ export const useSettingsStore = defineStore('settings', () => {
   const setDefaults = (context: ContextId, tone: ToneId): Promise<boolean> =>
     run(() => api.setDefaults(context, tone))
   const setConsent = (consent: boolean): Promise<boolean> => run(() => api.setConsent(consent))
+  const setSelectionShortcut = (accel: string): Promise<boolean> => run(() => api.setSelectionShortcut(accel))
+  const setSelectionLangs = (from: string, to: string): Promise<boolean> =>
+    run(() => api.setSelectionLangs(from, to))
 
   // Glossary is client metadata only — the store never sends it on a translate
   // request (main assembles protected terms server-side, AC-069).
@@ -123,6 +133,9 @@ export const useSettingsStore = defineStore('settings', () => {
     defaultContext,
     defaultTone,
     consentCloud,
+    selectionShortcut,
+    selectionFrom,
+    selectionTo,
     glossary,
     saving,
     syncing,
@@ -141,6 +154,8 @@ export const useSettingsStore = defineStore('settings', () => {
     setDefaultModel,
     setDefaults,
     setConsent,
+    setSelectionShortcut,
+    setSelectionLangs,
     loadGlossary,
     addGlossaryTerm,
     removeGlossaryTerm,

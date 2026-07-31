@@ -17,6 +17,9 @@ import {
   getKeys,
   getMetadata,
   getModels,
+  getPreferredModel,
+  getSelectionLangs,
+  getSelectionShortcut,
   isModelAllowed,
   removeKeyAt,
   setActiveProvider,
@@ -25,6 +28,8 @@ import {
   setDefaults,
   setModelEnabled,
   setModels,
+  setSelectionLangs,
+  setSelectionShortcut,
 } from './key-store'
 
 beforeEach(() => {
@@ -171,5 +176,53 @@ describe('cloud-data consent (AC-071, D8)', () => {
   it('a non-boolean consent value in a hand-edited file is coerced to false', () => {
     writeFileSync(configPath, JSON.stringify({ providers: { gemini: [], claude: [], openai: [] }, consentCloud: 'yes' }))
     expect(getConsent()).toBe(false)
+  })
+})
+
+describe('quick-translate settings (Epic H, H3)', () => {
+  it('first run defaults to Control+Shift+T / auto→vi and surfaces them in metadata', () => {
+    expect(getSelectionShortcut()).toBe('Control+Shift+T')
+    expect(getSelectionLangs()).toEqual({ from: 'auto', to: 'vi' })
+    const meta = getMetadata()
+    expect(meta.selectionShortcut).toBe('Control+Shift+T')
+    expect(meta.selectionFrom).toBe('auto')
+    expect(meta.selectionTo).toBe('vi')
+  })
+
+  it('AC-086: setSelectionShortcut persists the accelerator', () => {
+    setSelectionShortcut('Alt+Shift+D')
+    expect(getSelectionShortcut()).toBe('Alt+Shift+D')
+    const onDisk = JSON.parse(readFileSync(configPath, 'utf-8'))
+    expect(onDisk.selectionShortcut).toBe('Alt+Shift+D')
+  })
+
+  it('setSelectionLangs persists a known language pair', () => {
+    setSelectionLangs('en', 'ja')
+    expect(getSelectionLangs()).toEqual({ from: 'en', to: 'ja' })
+  })
+
+  it('a pre-Epic-H config (no selection fields) loads with safe defaults, not an error', () => {
+    writeFileSync(configPath, JSON.stringify({ activeProvider: 'gemini', providers: { gemini: [], claude: [], openai: [] } }))
+    expect(getSelectionShortcut()).toBe('Control+Shift+T')
+    expect(getSelectionLangs()).toEqual({ from: 'auto', to: 'vi' })
+  })
+
+  it('an unknown language in a hand-edited file falls back to the default', () => {
+    writeFileSync(
+      configPath,
+      JSON.stringify({ providers: { gemini: [], claude: [], openai: [] }, selectionFrom: 'klingon', selectionTo: 42 }),
+    )
+    expect(getSelectionLangs()).toEqual({ from: 'auto', to: 'vi' })
+  })
+
+  it('getPreferredModel: falls back to DEFAULT_MODELS when unsynced, then to the saved default', () => {
+    expect(getPreferredModel('gemini')).toBe('gemini-flash-latest')
+    setModels('gemini', [{ id: 'a', displayName: 'A' }, { id: 'b', displayName: 'B' }])
+    setDefaultModel('gemini', 'b')
+    expect(getPreferredModel('gemini')).toBe('b')
+    // Saved default disabled → first enabled wins, never a disallowed model.
+    setModelEnabled('gemini', 'b', false)
+    expect(getPreferredModel('gemini')).toBe('a')
+    expect(isModelAllowed('gemini', getPreferredModel('gemini'))).toBe(true)
   })
 })
