@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
-import { FileText, Image as ImageIcon, Languages, Settings as SettingsIcon, Sun, Moon } from 'lucide-vue-next'
+import { FileText, Image as ImageIcon, Languages, Mic, Settings as SettingsIcon, Sun, Moon } from 'lucide-vue-next'
 import { useTheme } from '@/composables/use-theme'
 
 const { toggle } = useTheme()
@@ -30,6 +30,13 @@ const { toggle } = useTheme()
         active-class="text-foreground"
       >
         <ImageIcon :size="16" /> Image
+      </RouterLink>
+      <RouterLink
+        to="/meeting"
+        class="flex items-center gap-1 rounded-md px-2 py-1 text-sm text-muted hover:text-foreground"
+        active-class="text-foreground"
+      >
+        <Mic :size="16" /> Meeting
       </RouterLink>
       <RouterLink
         to="/settings"
