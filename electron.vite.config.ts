@@ -14,7 +14,9 @@ export default defineConfig({
   preload: {
     resolve: { alias: { '@shared': shared } },
     build: {
-      rollupOptions: { input: { index: resolve('src/preload/index.ts') } },
+      // Two preload entries: the main window's `index` and the popup's dedicated,
+      // least-privilege `popup` bridge (security.md invariant 2).
+      rollupOptions: { input: { index: resolve('src/preload/index.ts'), popup: resolve('src/preload/popup.ts') } },
     },
   },
   renderer: {
@@ -26,7 +28,10 @@ export default defineConfig({
       },
     },
     build: {
-      rollupOptions: { input: { index: resolve('src/renderer/index.html') } },
+      // Multi-entry: the main app and the standalone result popup window.
+      rollupOptions: {
+        input: { index: resolve('src/renderer/index.html'), popup: resolve('src/renderer/popup.html') },
+      },
     },
     plugins: [vue()],
   },

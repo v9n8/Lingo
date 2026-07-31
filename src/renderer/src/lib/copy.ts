@@ -85,6 +85,12 @@ export const COPY = {
     removeLabel: (term: string): string => `Xóa ${term}`,
     empty: 'Chưa có thuật ngữ tự khai.',
   },
+  popup: {
+    loading: 'Đang dịch…',
+    closeLabel: 'Đóng',
+    errorHeading: 'Không dịch được',
+    detectedLanguage: (code: string): string => `Ngôn ngữ nguồn: ${code}`,
+  },
   grammar: {
     checkInputButton: 'Kiểm tra ngữ pháp (nhập)',
     checkOutputButton: 'Kiểm tra ngữ pháp (dịch)',

@@ -1,0 +1,20 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { IpcRendererEvent } from 'electron'
+import { IPC } from '@shared/ipc'
+import type { PopupApi, PopupState } from '@shared/ipc'
+
+// Dedicated, least-privilege bridge for the result popup (security.md invariant 2).
+// It exposes ONLY these two operations over two fixed channels — never raw
+// ipcRenderer, never a generic invoke, and never the key-mutating `window.api`.
+const popupApi: PopupApi = {
+  onPopupState(cb: (state: PopupState) => void) {
+    const handler = (_e: IpcRendererEvent, state: PopupState): void => cb(state)
+    ipcRenderer.on(IPC.popupState, handler)
+    return () => ipcRenderer.removeListener(IPC.popupState, handler)
+  },
+  closePopup() {
+    ipcRenderer.send(IPC.popupClose)
+  },
+}
+
+contextBridge.exposeInMainWorld('popupApi', popupApi)
