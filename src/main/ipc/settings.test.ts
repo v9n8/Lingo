@@ -29,6 +29,8 @@ const setModelEnabled = vi.fn(() => ok)
 const setDefaultModel = vi.fn(() => ok)
 const setDefaults = vi.fn(() => ok)
 const setConsent = vi.fn(() => ok)
+const setSelectionShortcut = vi.fn(() => ok)
+const setSelectionLangs = vi.fn(() => ok)
 vi.mock('../services/settings', () => ({
   getSettings: () => ok,
   addKey: (...a: unknown[]) => addKey(...(a as [])),
@@ -39,6 +41,17 @@ vi.mock('../services/settings', () => ({
   setDefaultModel: (...a: unknown[]) => setDefaultModel(...(a as [])),
   setDefaults: (...a: unknown[]) => setDefaults(...(a as [])),
   setConsent: (...a: unknown[]) => setConsent(...(a as [])),
+  setSelectionShortcut: (...a: unknown[]) => setSelectionShortcut(...(a as [])),
+  setSelectionLangs: (...a: unknown[]) => setSelectionLangs(...(a as [])),
+}))
+
+// Isolate the IPC layer from the real globalShortcut. `reregister` succeeds
+// unless the accelerator is in `takenAccels` (simulates an OS-taken combo).
+const takenAccels = new Set<string>()
+const reregister = vi.fn((accel: string) => !takenAccels.has(accel))
+vi.mock('../shortcut', () => ({
+  isValidAccelerator: (accel: string) => /^(?:(?:Control|Ctrl|Alt|Shift|Command|Cmd|Meta|Super)\+)+[A-Za-z0-9]$/.test(accel),
+  reregister: (...a: unknown[]) => reregister(...(a as [string])),
 }))
 
 import { registerSettingsIpc } from './settings'
@@ -50,6 +63,7 @@ function invoke(channel: string, ...args: unknown[]): Result<SettingsData> {
 
 beforeEach(() => {
   handlers.clear()
+  takenAccels.clear()
   vi.clearAllMocks()
   registerSettingsIpc()
 })
@@ -125,5 +139,36 @@ describe('settings IPC validation (invariant 3)', () => {
     expect(setConsent).not.toHaveBeenCalled()
     invoke(IPC.settingsSetConsent, true)
     expect(setConsent).toHaveBeenCalledWith(true)
+  })
+
+  it('AC-086: set-shortcut rejects a malformed accelerator without reregistering or persisting', () => {
+    const res = invoke(IPC.settingsSetShortcut, 'nonsense')
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe('INVALID_INPUT')
+    expect(reregister).not.toHaveBeenCalled()
+    expect(setSelectionShortcut).not.toHaveBeenCalled()
+  })
+
+  it('AC-086: set-shortcut keeps the old binding and does not persist when the combo is taken', () => {
+    takenAccels.add('Control+Shift+T')
+    const res = invoke(IPC.settingsSetShortcut, 'Control+Shift+T')
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe('INVALID_INPUT')
+    expect(reregister).toHaveBeenCalledWith('Control+Shift+T')
+    expect(setSelectionShortcut).not.toHaveBeenCalled()
+  })
+
+  it('AC-086: set-shortcut reregisters then persists a valid, free accelerator', () => {
+    invoke(IPC.settingsSetShortcut, 'Alt+Shift+D')
+    expect(reregister).toHaveBeenCalledWith('Alt+Shift+D')
+    expect(setSelectionShortcut).toHaveBeenCalledWith('Alt+Shift+D')
+  })
+
+  it('set-selection-langs rejects unknown codes and delegates a valid pair', () => {
+    expect(invoke(IPC.settingsSetSelectionLangs, 'klingon', 'vi').ok).toBe(false)
+    expect(invoke(IPC.settingsSetSelectionLangs, 'auto', 42).ok).toBe(false)
+    expect(setSelectionLangs).not.toHaveBeenCalled()
+    invoke(IPC.settingsSetSelectionLangs, 'auto', 'vi')
+    expect(setSelectionLangs).toHaveBeenCalledWith('auto', 'vi')
   })
 })
