@@ -24,6 +24,7 @@ const api: Api = {
   getGlossary: () => ipcRenderer.invoke(IPC.glossaryGet),
   addGlossaryTerm: (term) => ipcRenderer.invoke(IPC.glossaryAdd, term),
   removeGlossaryTerm: (term) => ipcRenderer.invoke(IPC.glossaryRemove, term),
+  translateImage: (req) => ipcRenderer.invoke(IPC.imageTranslate, req),
 }
 
 contextBridge.exposeInMainWorld('api', api)

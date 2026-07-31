@@ -22,6 +22,7 @@ export const IPC = {
   glossaryGet: 'glossary:get', // FR-C3 — return persisted user glossary terms
   glossaryAdd: 'glossary:add', // FR-C3 — persist a user glossary term
   glossaryRemove: 'glossary:remove', // FR-C3 — remove a user glossary term
+  imageTranslate: 'image:translate', // FR-B2 — OCR + translate one image per call (multimodal)
 } as const
 
 /** Stable machine-readable error codes the renderer switches on (never the message). */
@@ -39,6 +40,8 @@ export type ErrorCode =
   | 'DOC_READ_FAILED' // document file read/write, size-limit or decode failure (AC-073/AC-074)
   | 'DOC_TRANSLATE_FAILED' // unexpected failure during the chunk-translate loop (AC-074)
   | 'CLOUD_CONSENT_REQUIRED' // consent flag is false; content must not leave the machine (AC-070)
+  | 'IMAGE_TRANSLATE_FAILED' // provider/parse failure in the image flow (AC-080)
+  | 'UNSUPPORTED_IMAGE_FORMAT' // ext ∉ allowlist OR magic bytes not png/jpeg/webp — no provider call (AC-081)
 
 export interface IpcError {
   code: ErrorCode
@@ -56,6 +59,19 @@ export const MAX_DOCUMENT_BYTES = 2_000_000
 
 // D10 stage 1 — plain-text formats only; .docx/.pdf are a follow-up (same contract).
 export const SUPPORTED_DOC_EXTS = ['.txt', '.md'] as const
+
+// B1 — image formats accepted by the image-translation flow. The renderer filters
+// on these first; main re-validates by magic bytes (detectImageFormat), so a forged
+// extension can never reach the provider.
+export const SUPPORTED_IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.webp'] as const
+
+// Reject oversized images before reading/sending them to a provider (DoS guard,
+// NFR-B6). Applied per image; main is stateless per call so there is no batch cap.
+export const MAX_IMAGE_BYTES = 5_000_000
+
+// Renderer-only soft cap on images added at once — pure UX, NOT a security control
+// (main enforces nothing per-batch; OQ-B3).
+export const MAX_IMAGE_BATCH = 20
 
 export interface PickedDocument {
   token: string // opaque handle; main maps it to the absolute path — renderer never sees the path
@@ -90,6 +106,37 @@ export interface DocumentSaveRequest {
 export interface DocumentSaveData {
   saved: boolean // false when the user cancelled the save dialog
   savedName: string // basename only — never an absolute path back to the renderer
+}
+
+export interface ImageBBox {
+  // Normalized to the image [0..1] so it survives any display scale (best-effort;
+  // the provider may omit it — see ImageTextRegion.bbox).
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export interface ImageTextRegion {
+  bbox: ImageBBox | null // null → renderer falls back to a list row (OQ-B1)
+  sourceText: string // shown in the hover tooltip (AC-078)
+  translatedText: string // overlaid / listed
+}
+
+export interface ImageTranslateRequest {
+  bytes: Uint8Array // raw image bytes (structured clone; main re-validates by magic bytes, OQ-B2)
+  ext: string // first-cut filter; main re-validates the true format itself
+  from: string // 'auto' or a LANGUAGES code
+  to: string
+  context: ContextId
+  tone: ToneId
+  provider: Provider // main uses this, re-validated
+  model: string // re-validated via isModelAllowed before use (AC-038 parity)
+}
+
+export interface ImageTranslateData {
+  regions: ImageTextRegion[]
+  detectedLanguage: string | null // populated when from === 'auto' (parity TranslateData)
 }
 
 export interface TranslateRequest {
@@ -193,4 +240,5 @@ export interface Api {
   getGlossary(): Promise<Result<string[]>>
   addGlossaryTerm(term: string): Promise<Result<string[]>>
   removeGlossaryTerm(term: string): Promise<Result<string[]>>
+  translateImage(req: ImageTranslateRequest): Promise<Result<ImageTranslateData>>
 }

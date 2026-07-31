@@ -117,4 +117,6 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   DOC_READ_FAILED: 'Không thể đọc hoặc ghi tệp tài liệu. Vui lòng thử lại.',
   DOC_TRANSLATE_FAILED: 'Dịch tài liệu thất bại. Kiểm tra kết nối và thử lại.',
   CLOUD_CONSENT_REQUIRED: 'Cần đồng ý gửi nội dung tài liệu lên nhà cung cấp cloud trước khi dịch.',
+  IMAGE_TRANSLATE_FAILED: 'Dịch ảnh thất bại. Kiểm tra kết nối và thử lại.',
+  UNSUPPORTED_IMAGE_FORMAT: 'Định dạng ảnh chưa được hỗ trợ. Hãy chọn ảnh .png, .jpg, .jpeg hoặc .webp.',
 }

@@ -1,4 +1,10 @@
-import type { DocumentSaveRequest, DocumentTranslateRequest, GrammarRequest, TranslateRequest } from '@shared/ipc'
+import type {
+  DocumentSaveRequest,
+  DocumentTranslateRequest,
+  GrammarRequest,
+  ImageTranslateRequest,
+  TranslateRequest,
+} from '@shared/ipc'
 import type { ContextId, Provider, ToneId } from '@shared/providers'
 
 // Thin wrappers over the preload bridge. Views/composables/stores depend on
@@ -22,4 +28,5 @@ export const api = {
   getGlossary: () => window.api.getGlossary(),
   addGlossaryTerm: (term: string) => window.api.addGlossaryTerm(term),
   removeGlossaryTerm: (term: string) => window.api.removeGlossaryTerm(term),
+  translateImage: (req: ImageTranslateRequest) => window.api.translateImage(req),
 }
