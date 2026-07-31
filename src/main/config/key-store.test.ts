@@ -22,6 +22,7 @@ import {
   getSelectionShortcut,
   isModelAllowed,
   removeKeyAt,
+  removeModel,
   setActiveProvider,
   setConsent,
   setDefaultModel,
@@ -61,9 +62,9 @@ describe('key-store (AC-005, AC-010)', () => {
   })
 
   it('AC-010: no serialized metadata contains a key value', () => {
-    addKey('claude', 'sk-ant-topsecret')
+    addKey('openai', 'sk-openai-topsecret')
     const serialized = JSON.stringify(getMetadata())
-    expect(serialized).not.toContain('sk-ant-topsecret')
+    expect(serialized).not.toContain('sk-openai-topsecret')
   })
 
   it('removeKeyAt drops the key at the given index', () => {
@@ -88,7 +89,7 @@ describe('key-store (AC-005, AC-010)', () => {
 
 describe('key-store — model sync & defaults (AC-033/034/035/043/044/AC-038)', () => {
   it('AC-043: a pre-Epic-J config (no model fields) loads with empty models + safe defaults', () => {
-    writeFileSync(configPath, JSON.stringify({ activeProvider: 'claude', providers: { gemini: ['k'], claude: [], openai: [] } }))
+    writeFileSync(configPath, JSON.stringify({ activeProvider: 'openai', providers: { gemini: ['k'], openai: [] } }))
     expect(getModels('gemini')).toEqual([])
     expect(getDefaultModel('gemini')).toBeNull()
     expect(getDefaults()).toEqual({ context: 'general', tone: 'neutral' })
@@ -154,6 +155,42 @@ describe('key-store — model sync & defaults (AC-033/034/035/043/044/AC-038)', 
   })
 })
 
+describe('key-store — delete model & tombstone (AC-006/007/008)', () => {
+  it('AC-006: removeModel drops the model from the synced set', () => {
+    setModels('gemini', [{ id: 'a', displayName: 'A' }, { id: 'b', displayName: 'B' }])
+    removeModel('gemini', 'a')
+    expect(getModels('gemini').map((m) => m.id)).toEqual(['b'])
+  })
+
+  it('AC-007: deleting the default model clears defaultModel', () => {
+    setModels('openai', [{ id: 'gpt-x', displayName: 'GPT X' }])
+    setDefaultModel('openai', 'gpt-x')
+    removeModel('openai', 'gpt-x')
+    expect(getDefaultModel('openai')).toBeNull()
+  })
+
+  it('AC-008: a tombstoned model is not re-added on the next setModels', () => {
+    setModels('gemini', [{ id: 'a', displayName: 'A' }, { id: 'b', displayName: 'B' }])
+    removeModel('gemini', 'a')
+    setModels('gemini', [{ id: 'a', displayName: 'A' }, { id: 'b', displayName: 'B' }])
+    expect(getModels('gemini').map((m) => m.id)).toEqual(['b'])
+  })
+
+  it('records the tombstone once (dedup) even when removeModel runs twice', () => {
+    setModels('gemini', [{ id: 'a', displayName: 'A' }])
+    removeModel('gemini', 'a')
+    removeModel('gemini', 'a') // second call after it is already gone
+    const onDisk = JSON.parse(readFileSync(configPath, 'utf-8'))
+    expect(onDisk.deletedModels.gemini).toEqual(['a'])
+  })
+
+  it('a legacy config (no deletedModels field) loads with empty tombstones', () => {
+    writeFileSync(configPath, JSON.stringify({ providers: { gemini: [], openai: [] } }))
+    setModels('gemini', [{ id: 'a', displayName: 'A' }])
+    expect(getModels('gemini').map((m) => m.id)).toEqual(['a']) // nothing tombstoned → added
+  })
+})
+
 describe('cloud-data consent (AC-071, D8)', () => {
   it('defaults to false on first run', () => {
     expect(getConsent()).toBe(false)
@@ -161,7 +198,7 @@ describe('cloud-data consent (AC-071, D8)', () => {
   })
 
   it('AC-071: a legacy config (no consent field) reads as false, not an error', () => {
-    writeFileSync(configPath, JSON.stringify({ activeProvider: 'gemini', providers: { gemini: [], claude: [], openai: [] } }))
+    writeFileSync(configPath, JSON.stringify({ activeProvider: 'gemini', providers: { gemini: [], openai: [] } }))
     expect(getConsent()).toBe(false)
   })
 
@@ -174,7 +211,7 @@ describe('cloud-data consent (AC-071, D8)', () => {
   })
 
   it('a non-boolean consent value in a hand-edited file is coerced to false', () => {
-    writeFileSync(configPath, JSON.stringify({ providers: { gemini: [], claude: [], openai: [] }, consentCloud: 'yes' }))
+    writeFileSync(configPath, JSON.stringify({ providers: { gemini: [], openai: [] }, consentCloud: 'yes' }))
     expect(getConsent()).toBe(false)
   })
 })
@@ -202,7 +239,7 @@ describe('quick-translate settings (Epic H, H3)', () => {
   })
 
   it('a pre-Epic-H config (no selection fields) loads with safe defaults, not an error', () => {
-    writeFileSync(configPath, JSON.stringify({ activeProvider: 'gemini', providers: { gemini: [], claude: [], openai: [] } }))
+    writeFileSync(configPath, JSON.stringify({ activeProvider: 'gemini', providers: { gemini: [], openai: [] } }))
     expect(getSelectionShortcut()).toBe('Control+Shift+T')
     expect(getSelectionLangs()).toEqual({ from: 'auto', to: 'vi' })
   })
@@ -210,7 +247,7 @@ describe('quick-translate settings (Epic H, H3)', () => {
   it('an unknown language in a hand-edited file falls back to the default', () => {
     writeFileSync(
       configPath,
-      JSON.stringify({ providers: { gemini: [], claude: [], openai: [] }, selectionFrom: 'klingon', selectionTo: 42 }),
+      JSON.stringify({ providers: { gemini: [], openai: [] }, selectionFrom: 'klingon', selectionTo: 42 }),
     )
     expect(getSelectionLangs()).toEqual({ from: 'auto', to: 'vi' })
   })

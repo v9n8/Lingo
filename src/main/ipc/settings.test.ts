@@ -26,6 +26,7 @@ const removeKey = vi.fn(() => ok)
 const setActiveProvider = vi.fn(() => ok)
 const syncModels = vi.fn(() => Promise.resolve(ok))
 const setModelEnabled = vi.fn(() => ok)
+const deleteModel = vi.fn(() => ok)
 const setDefaultModel = vi.fn(() => ok)
 const setDefaults = vi.fn(() => ok)
 const setConsent = vi.fn(() => ok)
@@ -38,6 +39,7 @@ vi.mock('../services/settings', () => ({
   setActiveProvider: (...a: unknown[]) => setActiveProvider(...(a as [])),
   syncModels: (...a: unknown[]) => syncModels(...(a as [])),
   setModelEnabled: (...a: unknown[]) => setModelEnabled(...(a as [])),
+  deleteModel: (...a: unknown[]) => deleteModel(...(a as [])),
   setDefaultModel: (...a: unknown[]) => setDefaultModel(...(a as [])),
   setDefaults: (...a: unknown[]) => setDefaults(...(a as [])),
   setConsent: (...a: unknown[]) => setConsent(...(a as [])),
@@ -98,8 +100,8 @@ describe('settings IPC validation (invariant 3)', () => {
   it('delegates a valid remove-key and set-active-provider', () => {
     invoke(IPC.settingsRemoveKey, 'openai', 0)
     expect(removeKey).toHaveBeenCalledWith('openai', 0)
-    invoke(IPC.settingsSetActiveProvider, 'claude')
-    expect(setActiveProvider).toHaveBeenCalledWith('claude')
+    invoke(IPC.settingsSetActiveProvider, 'openai')
+    expect(setActiveProvider).toHaveBeenCalledWith('openai')
   })
 
   it('sync-models rejects an unknown provider and delegates a valid one', () => {
@@ -116,6 +118,15 @@ describe('settings IPC validation (invariant 3)', () => {
     expect(setModelEnabled).not.toHaveBeenCalled()
     invoke(IPC.settingsSetModelEnabled, 'gemini', 'gemini-flash-latest', false)
     expect(setModelEnabled).toHaveBeenCalledWith('gemini', 'gemini-flash-latest', false)
+  })
+
+  it('AC-009: delete-model validates provider + non-empty modelId, then delegates', () => {
+    expect(invoke(IPC.settingsDeleteModel, 'deepl', 'm').ok).toBe(false)
+    expect(invoke(IPC.settingsDeleteModel, 'gemini', '').ok).toBe(false)
+    expect(invoke(IPC.settingsDeleteModel, 'gemini', 42).ok).toBe(false)
+    expect(deleteModel).not.toHaveBeenCalled()
+    invoke(IPC.settingsDeleteModel, 'gemini', 'gemini-flash-latest')
+    expect(deleteModel).toHaveBeenCalledWith('gemini', 'gemini-flash-latest')
   })
 
   it('set-default-model requires a non-empty modelId', () => {

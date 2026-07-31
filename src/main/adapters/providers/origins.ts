@@ -6,7 +6,6 @@ import type { Provider } from '@shared/providers'
 // builder in main/index.ts imports ALLOWED_ORIGINS so the two cannot drift.
 export const PROVIDER_ORIGINS: Record<Provider, string> = {
   gemini: 'https://generativelanguage.googleapis.com',
-  claude: 'https://api.anthropic.com',
   openai: 'https://api.openai.com',
 }
 

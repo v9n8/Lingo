@@ -25,6 +25,9 @@ interface ConfigShape {
   providers: Record<Provider, string[]>
   models: Record<Provider, StoredModel[]>
   defaultModel: Record<Provider, string | null>
+  // Per-provider tombstone: ids the user deleted. syncModels never re-adds them
+  // (FR-8, AC-008). Internal to the config — never on SettingsData/metadata.
+  deletedModels: Record<Provider, string[]>
   defaultContext: ContextId
   defaultTone: ToneId
   consentCloud: boolean // D8 — non-secret cloud-data consent; never a key/secret
@@ -39,15 +42,19 @@ const DEFAULT_SELECTION_FROM = 'auto'
 const DEFAULT_SELECTION_TO = 'vi'
 
 function emptyProviders(): Record<Provider, string[]> {
-  return { gemini: [], claude: [], openai: [] }
+  return { gemini: [], openai: [] }
 }
 
 function emptyModels(): Record<Provider, StoredModel[]> {
-  return { gemini: [], claude: [], openai: [] }
+  return { gemini: [], openai: [] }
 }
 
 function emptyDefaultModel(): Record<Provider, string | null> {
-  return { gemini: null, claude: null, openai: null }
+  return { gemini: null, openai: null }
+}
+
+function emptyDeletedModels(): Record<Provider, string[]> {
+  return { gemini: [], openai: [] }
 }
 
 function defaultConfig(): ConfigShape {
@@ -56,6 +63,7 @@ function defaultConfig(): ConfigShape {
     providers: emptyProviders(),
     models: emptyModels(),
     defaultModel: emptyDefaultModel(),
+    deletedModels: emptyDeletedModels(),
     defaultContext: DEFAULT_CONTEXT,
     defaultTone: DEFAULT_TONE,
     consentCloud: false,
@@ -100,6 +108,19 @@ function parseModels(raw: unknown): Record<Provider, StoredModel[]> {
   return out
 }
 
+function parseDeletedModels(raw: unknown): Record<Provider, string[]> {
+  const out = emptyDeletedModels()
+  if (!raw || typeof raw !== 'object') return out
+  const obj = raw as Record<string, unknown>
+  for (const p of PROVIDERS) {
+    const arr = obj[p]
+    if (Array.isArray(arr)) {
+      out[p] = arr.filter((id): id is string => typeof id === 'string' && id.length > 0)
+    }
+  }
+  return out
+}
+
 function parseDefaultModel(raw: unknown): Record<Provider, string | null> {
   const out = emptyDefaultModel()
   if (!raw || typeof raw !== 'object') return out
@@ -126,6 +147,8 @@ function readConfig(): ConfigShape {
       providers: parseProviders(obj['providers']),
       models: parseModels(obj['models']),
       defaultModel: parseDefaultModel(obj['defaultModel']),
+      // Legacy files (pre-tombstone) lack this → empty per provider (AC-008 legacy-safe).
+      deletedModels: parseDeletedModels(obj['deletedModels']),
       defaultContext: isContextId(obj['defaultContext']) ? obj['defaultContext'] : DEFAULT_CONTEXT,
       defaultTone: isToneId(obj['defaultTone']) ? obj['defaultTone'] : DEFAULT_TONE,
       // Legacy files (pre-Epic-C) lack the flag → default false: no cloud send
@@ -190,8 +213,11 @@ export function getModels(provider: Provider): StoredModel[] {
  */
 export function setModels(provider: Provider, fetched: ModelInfo[]): void {
   const config = readConfig()
+  // A deleted model stays gone across syncs (FR-8, AC-008).
+  const tombstoned = new Set(config.deletedModels[provider])
+  const fetchedKept = fetched.filter((m) => !tombstoned.has(m.id))
   const previous = new Map(config.models[provider].map((m) => [m.id, m]))
-  const merged: StoredModel[] = fetched.map((m) => ({
+  const merged: StoredModel[] = fetchedKept.map((m) => ({
     id: m.id,
     displayName: m.displayName,
     enabled: previous.get(m.id)?.enabled ?? true,
@@ -212,6 +238,19 @@ export function setModelEnabled(provider: Provider, modelId: string, enabled: bo
   model.enabled = enabled
   // A disabled model can no longer be the default.
   if (!enabled && config.defaultModel[provider] === modelId) config.defaultModel[provider] = null
+  writeConfig(config)
+}
+
+/**
+ * Permanently delete a model (FR-7): drop it from the synced set, record it in
+ * the tombstone so syncModels never re-adds it (dedup), and clear defaultModel
+ * when it was the deleted id (AC-007).
+ */
+export function removeModel(provider: Provider, modelId: string): void {
+  const config = readConfig()
+  config.models[provider] = config.models[provider].filter((m) => m.id !== modelId)
+  if (!config.deletedModels[provider].includes(modelId)) config.deletedModels[provider].push(modelId)
+  if (config.defaultModel[provider] === modelId) config.defaultModel[provider] = null
   writeConfig(config)
 }
 

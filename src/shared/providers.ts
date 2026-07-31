@@ -2,9 +2,9 @@
 // main and renderer. Adding a provider/context/tone is a one-line change here
 // (FR-E1/FR-F1, AC-004): no value is duplicated across components or handlers.
 
-export type Provider = 'gemini' | 'claude' | 'openai'
+export type Provider = 'gemini' | 'openai'
 
-export const PROVIDERS: readonly Provider[] = ['gemini', 'claude', 'openai'] as const
+export const PROVIDERS: readonly Provider[] = ['gemini', 'openai'] as const
 
 export interface ProviderOption {
   id: Provider
@@ -13,7 +13,6 @@ export interface ProviderOption {
 
 export const PROVIDER_OPTIONS: readonly ProviderOption[] = [
   { id: 'gemini', label: 'Google Gemini' },
-  { id: 'claude', label: 'Anthropic Claude' },
   { id: 'openai', label: 'OpenAI' },
 ] as const
 
@@ -53,7 +52,6 @@ export const DEFAULT_TONE: ToneId = 'neutral'
 // model accepted by isModelAllowed before a sync (main-side).
 export const DEFAULT_MODELS: Record<Provider, string> = {
   gemini: 'gemini-flash-latest',
-  claude: 'claude-opus-4-8',
   openai: 'gpt-4o-mini',
 }
 

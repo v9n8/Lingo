@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Trash2 } from 'lucide-vue-next'
+import { ChevronDown, ChevronRight, Trash2 } from 'lucide-vue-next'
 import { CONTEXTS, PROVIDER_OPTIONS, TONES } from '@shared/providers'
 import type { ContextId, Provider, ToneId } from '@shared/providers'
 import type { ErrorCode } from '@shared/ipc'
@@ -9,7 +9,38 @@ import { useSettingsStore } from '@/stores/settings.store'
 import { COPY, ERROR_TEXT, contextLabel, toneLabel } from '@/lib/copy'
 
 const settings = useSettingsStore()
-const draftKeys = reactive<Record<Provider, string>>({ gemini: '', claude: '', openai: '' })
+const draftKeys = reactive<Record<Provider, string>>({ gemini: '', openai: '' })
+
+// Expand/collapse is local UI state only — default collapsed, never persisted
+// (NFR-5, AC-004): it resets on restart by design.
+const providerExpanded = reactive<Record<Provider, boolean>>({ gemini: false, openai: false })
+const modelsExpanded = reactive<Record<Provider, boolean>>({ gemini: false, openai: false })
+
+function toggleProvider(provider: Provider): void {
+  providerExpanded[provider] = !providerExpanded[provider]
+}
+
+function toggleModels(provider: Provider): void {
+  modelsExpanded[provider] = !modelsExpanded[provider]
+}
+
+// Inline 2-step delete: the model whose row is in confirm state, keyed
+// `${provider}:${modelId}`. null = no row confirming (FR-6).
+const confirmingDelete = ref<string | null>(null)
+const deleteKey = (provider: Provider, modelId: string): string => `${provider}:${modelId}`
+
+function startDelete(provider: Provider, modelId: string): void {
+  confirmingDelete.value = deleteKey(provider, modelId)
+}
+
+function cancelDelete(): void {
+  confirmingDelete.value = null
+}
+
+async function confirmDelete(provider: Provider, modelId: string): Promise<void> {
+  await settings.deleteModel(provider, modelId)
+  confirmingDelete.value = null
+}
 
 // Target can't be "detect" — that only makes sense as a source.
 const targetLanguages = computed(() => LANGUAGES.filter((l) => l.code !== 'auto'))
@@ -233,50 +264,89 @@ function onChangeSelectionTo(event: Event): void {
       :key="p.id"
       class="flex flex-col gap-3 rounded-md border border-border p-4"
     >
-      <div class="flex items-center justify-between">
-        <label class="text-sm font-medium">{{ p.label }} — {{ COPY.settings.keysSuffix }}</label>
-        <span class="text-xs text-muted">{{ COPY.settings.keysConfigured(settings.metadataFor(p.id)?.keyCount ?? 0) }}</span>
-      </div>
-
-      <ul
-        v-if="(settings.metadataFor(p.id)?.keyCount ?? 0) > 0"
-        class="flex flex-col gap-1"
+      <button
+        class="flex items-center justify-between gap-2 text-left"
+        :aria-expanded="providerExpanded[p.id]"
+        :aria-label="COPY.settings.toggleProviderLabel(p.label)"
+        @click="toggleProvider(p.id)"
       >
-        <li
-          v-for="k in settings.metadataFor(p.id)?.keys"
-          :key="k.index"
-          class="flex items-center justify-between rounded-md border border-border px-3 py-1.5 text-sm"
-        >
-          <span>{{ k.label }}</span>
-          <button
-            :disabled="settings.saving"
-            class="text-danger disabled:opacity-50"
-            :aria-label="COPY.settings.removeKeyLabel(k.label)"
-            @click="settings.removeKey(p.id, k.index)"
-          >
-            <Trash2 :size="16" />
-          </button>
-        </li>
-      </ul>
+        <span class="flex items-center gap-2 text-sm font-medium">
+          <ChevronDown
+            v-if="providerExpanded[p.id]"
+            :size="16"
+            class="text-muted"
+          />
+          <ChevronRight
+            v-else
+            :size="16"
+            class="text-muted"
+          />
+          {{ p.label }} — {{ COPY.settings.keysSuffix }}
+        </span>
+        <span class="text-xs text-muted">{{ COPY.settings.keysConfigured(settings.metadataFor(p.id)?.keyCount ?? 0) }}</span>
+      </button>
 
-      <div class="flex items-center gap-2">
-        <input
-          v-model="draftKeys[p.id]"
-          type="password"
-          :placeholder="COPY.settings.addKeyPlaceholder"
-          class="flex-1 rounded-md border border-border bg-surface px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+      <div
+        v-show="providerExpanded[p.id]"
+        class="flex flex-col gap-3"
+      >
+        <ul
+          v-if="(settings.metadataFor(p.id)?.keyCount ?? 0) > 0"
+          class="flex flex-col gap-1"
         >
-        <button
-          :disabled="settings.saving || draftKeys[p.id].trim().length === 0"
-          class="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
-          @click="onAddKey(p.id)"
-        >
-          {{ COPY.settings.addButton }}
-        </button>
+          <li
+            v-for="k in settings.metadataFor(p.id)?.keys"
+            :key="k.index"
+            class="flex items-center justify-between rounded-md border border-border px-3 py-1.5 text-sm"
+          >
+            <span>{{ k.label }}</span>
+            <button
+              :disabled="settings.saving"
+              class="text-danger disabled:opacity-50"
+              :aria-label="COPY.settings.removeKeyLabel(k.label)"
+              @click="settings.removeKey(p.id, k.index)"
+            >
+              <Trash2 :size="16" />
+            </button>
+          </li>
+        </ul>
+
+        <div class="flex items-center gap-2">
+          <input
+            v-model="draftKeys[p.id]"
+            type="password"
+            :placeholder="COPY.settings.addKeyPlaceholder"
+            class="flex-1 rounded-md border border-border bg-surface px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-primary"
+          >
+          <button
+            :disabled="settings.saving || draftKeys[p.id].trim().length === 0"
+            class="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+            @click="onAddKey(p.id)"
+          >
+            {{ COPY.settings.addButton }}
+          </button>
+        </div>
       </div>
 
-      <div class="flex items-center justify-between border-t border-border pt-3">
-        <label class="text-sm font-medium">{{ COPY.settings.modelsHeading }}</label>
+      <div class="flex items-center justify-between gap-2 border-t border-border pt-3">
+        <button
+          class="flex items-center gap-2 text-left text-sm font-medium"
+          :aria-expanded="modelsExpanded[p.id]"
+          :aria-label="COPY.settings.toggleModelsLabel"
+          @click="toggleModels(p.id)"
+        >
+          <ChevronDown
+            v-if="modelsExpanded[p.id]"
+            :size="16"
+            class="text-muted"
+          />
+          <ChevronRight
+            v-else
+            :size="16"
+            class="text-muted"
+          />
+          {{ COPY.settings.modelsHeading }}
+        </button>
         <button
           :disabled="settings.syncing[p.id] || !settings.hasKey(p.id)"
           class="rounded-md border border-border px-3 py-1 text-sm disabled:opacity-50"
@@ -286,61 +356,91 @@ function onChangeSelectionTo(event: Event): void {
         </button>
       </div>
 
-      <p
-        v-if="!settings.hasKey(p.id)"
-        class="text-xs text-muted"
+      <div
+        v-show="modelsExpanded[p.id]"
+        class="flex flex-col gap-3"
       >
-        {{ COPY.settings.needKeyToSync }}
-      </p>
-      <p
-        v-else-if="(settings.metadataFor(p.id)?.models.length ?? 0) === 0"
-        class="text-xs text-muted"
-      >
-        {{ COPY.settings.noModels }}
-      </p>
-
-      <ul
-        v-if="(settings.metadataFor(p.id)?.models.length ?? 0) > 0"
-        class="flex flex-col gap-1"
-      >
-        <li
-          v-for="m in settings.metadataFor(p.id)?.models"
-          :key="m.id"
-          class="flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm"
+        <p
+          v-if="!settings.hasKey(p.id)"
+          class="text-xs text-muted"
         >
-          <input
-            :id="`${p.id}-${m.id}`"
-            type="checkbox"
-            :checked="m.enabled"
-            :disabled="settings.saving"
-            @change="onToggleModel(p.id, m.id, $event)"
-          >
-          <label
-            :for="`${p.id}-${m.id}`"
-            class="flex-1 truncate"
-          >{{ m.displayName }}</label>
-        </li>
-      </ul>
-
-      <template v-if="settings.enabledModelsFor(p.id).length > 0">
-        <label class="text-xs font-medium text-muted">{{ COPY.settings.defaultModelLabel }}</label>
-        <select
-          :value="settings.metadataFor(p.id)?.defaultModel ?? ''"
-          class="rounded-md border border-border bg-surface px-2 py-1 text-sm"
-          @change="onChangeDefaultModel(p.id, $event)"
+          {{ COPY.settings.needKeyToSync }}
+        </p>
+        <p
+          v-else-if="(settings.metadataFor(p.id)?.models.length ?? 0) === 0"
+          class="text-xs text-muted"
         >
-          <option value="">
-            {{ COPY.settings.noDefaultOption }}
-          </option>
-          <option
-            v-for="m in settings.enabledModelsFor(p.id)"
+          {{ COPY.settings.noModels }}
+        </p>
+
+        <ul
+          v-if="(settings.metadataFor(p.id)?.models.length ?? 0) > 0"
+          class="flex flex-col gap-1"
+        >
+          <li
+            v-for="m in settings.metadataFor(p.id)?.models"
             :key="m.id"
-            :value="m.id"
+            class="flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm"
           >
-            {{ m.displayName }}
-          </option>
-        </select>
-      </template>
+            <input
+              :id="`${p.id}-${m.id}`"
+              type="checkbox"
+              :checked="m.enabled"
+              :disabled="settings.saving"
+              @change="onToggleModel(p.id, m.id, $event)"
+            >
+            <label
+              :for="`${p.id}-${m.id}`"
+              class="flex-1 truncate"
+            >{{ m.displayName }}</label>
+            <template v-if="confirmingDelete === `${p.id}:${m.id}`">
+              <span class="text-xs text-muted">{{ COPY.settings.deleteModelConfirm }}</span>
+              <button
+                :disabled="settings.saving"
+                class="rounded-md border border-danger px-2 py-0.5 text-xs text-danger disabled:opacity-50"
+                @click="confirmDelete(p.id, m.id)"
+              >
+                {{ COPY.settings.deleteConfirmButton }}
+              </button>
+              <button
+                class="rounded-md border border-border px-2 py-0.5 text-xs text-muted"
+                @click="cancelDelete"
+              >
+                {{ COPY.settings.deleteCancelButton }}
+              </button>
+            </template>
+            <button
+              v-else
+              :disabled="settings.saving"
+              class="text-danger disabled:opacity-50"
+              :aria-label="COPY.settings.deleteModelLabel(m.displayName)"
+              @click="startDelete(p.id, m.id)"
+            >
+              <Trash2 :size="16" />
+            </button>
+          </li>
+        </ul>
+
+        <template v-if="settings.enabledModelsFor(p.id).length > 0">
+          <label class="text-xs font-medium text-muted">{{ COPY.settings.defaultModelLabel }}</label>
+          <select
+            :value="settings.metadataFor(p.id)?.defaultModel ?? ''"
+            class="rounded-md border border-border bg-surface px-2 py-1 text-sm"
+            @change="onChangeDefaultModel(p.id, $event)"
+          >
+            <option value="">
+              {{ COPY.settings.noDefaultOption }}
+            </option>
+            <option
+              v-for="m in settings.enabledModelsFor(p.id)"
+              :key="m.id"
+              :value="m.id"
+            >
+              {{ m.displayName }}
+            </option>
+          </select>
+        </template>
+      </div>
     </section>
 
     <p

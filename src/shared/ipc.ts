@@ -12,6 +12,7 @@ export const IPC = {
   settingsSetActiveProvider: 'settings:set-active-provider', // = default provider (FR-J5)
   settingsSyncModels: 'settings:sync-models', // FR-J1/J10/J11
   settingsSetModelEnabled: 'settings:set-model-enabled', // FR-J2
+  settingsDeleteModel: 'settings:delete-model', // FR-7 — permanently delete a synced model (tombstoned)
   settingsSetDefaultModel: 'settings:set-default-model', // FR-J3
   settingsSetDefaults: 'settings:set-defaults', // FR-J4 (context + tone)
   settingsSetConsent: 'settings:set-consent', // FR-C5/D8 — cloud-data consent flag
@@ -313,6 +314,7 @@ export interface Api {
   setActiveProvider(provider: Provider): Promise<Result<SettingsData>>
   syncModels(provider: Provider): Promise<Result<SettingsData>>
   setModelEnabled(provider: Provider, modelId: string, enabled: boolean): Promise<Result<SettingsData>>
+  deleteModel(provider: Provider, modelId: string): Promise<Result<SettingsData>>
   setDefaultModel(provider: Provider, modelId: string): Promise<Result<SettingsData>>
   setDefaults(context: ContextId, tone: ToneId): Promise<Result<SettingsData>>
   checkGrammar(req: GrammarRequest): Promise<Result<GrammarResult>>

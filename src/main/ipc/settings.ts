@@ -5,6 +5,7 @@ import { isContextId, isProvider, isToneId } from '@shared/providers'
 import { isKnownLanguage } from '@shared/types'
 import {
   addKey,
+  deleteModel,
   getSettings,
   removeKey,
   setActiveProvider,
@@ -67,6 +68,13 @@ export function registerSettingsIpc(): void {
       return setModelEnabled(provider, modelId, enabled)
     },
   )
+
+  // Shape only here (invariant 3); model membership is re-checked in the service.
+  ipcMain.handle(IPC.settingsDeleteModel, (_e, provider: unknown, modelId: unknown): Result<SettingsData> => {
+    if (!isProvider(provider)) return invalidProvider()
+    if (typeof modelId !== 'string' || modelId.length === 0) return invalidInput('modelId must be a non-empty string')
+    return deleteModel(provider, modelId)
+  })
 
   ipcMain.handle(IPC.settingsSetDefaultModel, (_e, provider: unknown, modelId: unknown): Result<SettingsData> => {
     if (!isProvider(provider)) return invalidProvider()
