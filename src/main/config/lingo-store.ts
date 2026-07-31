@@ -29,3 +29,10 @@ export function writeLingoJson(relativePath: string, data: unknown): void {
   mkdirSync(dirname(path), { recursive: true }) // parent is inside the confined root
   writeFileSync(path, JSON.stringify(data, null, 2))
 }
+
+/** Write UTF-8 text to a path confined to `.lingo`, creating parent dirs (e.g. exported reports). */
+export function writeLingoText(relativePath: string, text: string): void {
+  const path = resolveLingoPath(relativePath)
+  mkdirSync(dirname(path), { recursive: true }) // parent is inside the confined root
+  writeFileSync(path, text, 'utf-8')
+}
