@@ -2,7 +2,7 @@
 
 > STATUS: **FINALIZED — decisions locked (D1–D7).** Tài liệu ở mức product (nhiều epic). Toàn bộ Open questions đã được user trả lời và ghi ở mục `Locked decisions`. AC-ID từ đây là **immutable traceability anchor** — không đổi số. Giao hàng theo phase; mỗi epic P0 tách thành một `tasks/<slug>/` riêng để TL thiết kế.
 >
-> **MVP (P0) = Epic A/E/F (dịch text tĩnh + context + tone) + Epic G (quản lý API key đa provider).** ✅ Đã ship + merged `master`, cùng increment **Epic J + L** (chọn/đồng bộ model + UI tiếng Việt). **Epic I** (grammar-check) đã **merged `master`** (PR #2, commit `2372e03`; docs `bffe7db`). **INFRA `.lingo`** (nền lưu trữ local) đã **DONE** — task `local-storage-lingo` (AC-059…AC-065; commits `70146d5`/`f47b0dd`/`241f235`/`10faec3`), CR APPROVED. **Epic C** (dịch tài liệu) đã **IMPLEMENTED — CR APPROVED, pending merge** — task `document-translation` (AC-066…AC-075; branch `feature/document-translation`, 8 commits `d03ef00`…`9377ba3`; QA 7 PASS/3 MANUAL, CR APPROVED); chưa merge `master`. Các epic **B/D/H + IDEA-*** vẫn **[BACKLOG] P1/P2**, chưa implement.
+> **MVP (P0) = Epic A/E/F (dịch text tĩnh + context + tone) + Epic G (quản lý API key đa provider).** ✅ Đã ship + merged `master`, cùng increment **Epic J + L** (chọn/đồng bộ model + UI tiếng Việt). **Epic I** (grammar-check) đã **merged `master`** (PR #2, commit `2372e03`; docs `bffe7db`). **INFRA `.lingo`** (nền lưu trữ local) đã **DONE** — task `local-storage-lingo` (AC-059…AC-065; commits `70146d5`/`f47b0dd`/`241f235`/`10faec3`), CR APPROVED. **Epic C** (dịch tài liệu) đã **IMPLEMENTED — CR APPROVED, pending merge** — task `document-translation` (AC-066…AC-075; branch `feature/document-translation`, 8 commits `d03ef00`…`9377ba3`; QA 7 PASS/3 MANUAL, CR APPROVED); chưa merge `master`. **Epic B** (dịch ảnh) đã **IMPLEMENTED — merged `master`** — task `image-translation` (AC-076…AC-083; commits `f0fe8e8`…`4de3627`), gộp vào `master` qua PR #5 (merge `3493673`); AC-077 MANUAL cần key thật + màn hình. **Epic H** (dịch ngoài app) đã **IMPLEMENTED v1 (clipboard adapter) — merged `master`** — task `translate-outside-app` (AC-084…AC-089; commits `b83f9d6`…`fb87b51`); native adapter (auto-Cmd+C + quyền Accessibility + clipboard restore) là **follow-up [BACKLOG]**; AC-084/085 MANUAL macOS. **Epic D** (dịch meeting) đã **IMPLEMENTED Part 1 (non-STT) — merged `master`** — task `meeting-translation` (AC-090…AC-100; commits `60f2f3e`…`4c180fe`); **Part 2 (STT-live) [BACKLOG P2 — GATED]** sau probe key + security audit WS-in-main. Các **IDEA-*** vẫn **[BACKLOG]**.
 
 ## Locked decisions (chốt bởi user — thay thế Assumptions/Open questions)
 - **D1 (Phân kỳ)**: MVP = **P0** gồm Epic **A/E/F** (dịch text tĩnh + context IT/general + tone lịch sự/xin lỗi/cảm ơn) và Epic **G** (quản lý key đa provider). Các epic còn lại giữ trong doc dưới nhãn `[BACKLOG]` P1/P2, mở rộng dần.
@@ -52,10 +52,10 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 | L | UI copy tiếng Việt (đổi convention) | P0 (kèm J) | ✅ DONE (merged `master`) |
 | I | Kiểm tra ngữ pháp (input + output, theo context + tone) | P1 | ✅ DONE (merged `master`, PR #2 `2372e03`) — task `grammar-check` (AC-046…058); 4 AC MANUAL còn cần key thật |
 | C | Dịch tài liệu (giữ format, bảo vệ keyword) | P1 | ✅ IMPLEMENTED (CR APPROVED, branch `feature/document-translation`, pending merge) — task `document-translation` (AC-066…075); `.txt`/`.md` stage đầu (D10), 2 AC MANUAL cần key thật |
-| B | Dịch ảnh (multi-upload, xử lý tuần tự, overlay + tooltip gốc) | P1 [BACKLOG] | ⏳ Chưa bắt đầu |
-| H | Dịch ngoài app (global shortcut cấu hình được + selection, macOS-first) | P1 [BACKLOG] | ⏳ Chưa bắt đầu |
+| B | Dịch ảnh (multi-upload, xử lý tuần tự, overlay + tooltip gốc) | P1 | ✅ DONE (merged `master`) — task `image-translation` (AC-076…083); AC-077 MANUAL cần key thật |
+| H | Dịch ngoài app (global shortcut cấu hình được + selection, macOS-first) | P1 | ✅ DONE v1 (merged `master`) — task `translate-outside-app` (AC-084…089); clipboard adapter; native adapter (auto-Cmd+C) follow-up [BACKLOG] |
 | INFRA | Thư mục `.lingo` dưới `userData`, lưu session/report dạng file | P1 (nền cho D) | ✅ DONE — task `local-storage-lingo` (AC-059…065), CR APPROVED |
-| D | Dịch meeting real-time (getDisplayMedia, live, diarization, session, report, macOS-first) | P2 [BACKLOG] | ⏳ Chưa bắt đầu |
+| D | Dịch meeting real-time (getDisplayMedia, live, diarization, session, report, macOS-first) | P2 | 🔵 Part 1 (non-STT) DONE (merged `master`) — task `meeting-translation` (AC-090…100); Part 2 STT-live [BACKLOG P2 — GATED] |
 
 ## Assumptions còn lại (không thuộc D1–D7, giữ mặc định — TL xác nhận khi vào từng epic backlog)
 - **A5**: Xuất report meeting P1 là **Markdown**; PDF/DOCX để sau. [BACKLOG]
@@ -107,24 +107,27 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 - FR-C3: **Không dịch** các keyword bảo vệ (glossary/thuật ngữ) để giữ ngữ cảnh; danh sách keyword bảo vệ suy ra từ context (vd IT) và/hoặc user tự khai, assemble **server-side ở main**. ✅ (glossary lưu `.lingo/glossary.json`)
 - FR-C4: Cho phép tải file kết quả về (đường dẫn do main quản lý qua `dialog.showSaveDialog`, hoặc ghi trong `.lingo`). ✅
 
-### Epic B — Image translation (P1)
-- FR-B1: Người dùng **upload nhiều ảnh cùng lúc**; hệ thống xử lý **tuần tự**, phản hồi từng ảnh khi xong (không chặn cả lô).
-- FR-B2: Với mỗi ảnh, main OCR + dịch, trả về các vùng text (bbox + text gốc + text dịch).
-- FR-B3: Renderer **overlay text dịch trực tiếp lên ảnh** đúng vị trí; **hover vào vùng dịch hiện tooltip text gốc**.
-- FR-B4: Trạng thái từng ảnh hiển thị (đang xử lý / xong / lỗi) độc lập.
+### Epic B — Image translation (P1) — ✅ DONE (merged `master`, task `image-translation`)
+> Tách thành `tasks/image-translation/` với requirements cấp-task (AC-076…AC-083) + plan + break-task. Multimodal (OCR + dịch 1-call) qua host provider đã allowlisted — **không thêm host**; bytes qua IPC (`Uint8Array`), main không ghi ảnh ra đĩa. AC-077 MANUAL (cần key thật + màn hình).
+- FR-B1: Người dùng **upload nhiều ảnh cùng lúc**; hệ thống xử lý **tuần tự**, phản hồi từng ảnh khi xong (không chặn cả lô). ✅
+- FR-B2: Với mỗi ảnh, main OCR + dịch, trả về các vùng text (bbox + text gốc + text dịch). ✅ (bbox normalized `0..1`, nullable → fallback list khi provider không trả toạ độ)
+- FR-B3: Renderer **overlay text dịch trực tiếp lên ảnh** đúng vị trí; **hover vào vùng dịch hiện tooltip text gốc**. ✅ (overlay khi có bbox, list-row khi null; render plain-text, không `v-html`)
+- FR-B4: Trạng thái từng ảnh hiển thị (đang xử lý / xong / lỗi) độc lập. ✅
 
-### Epic H — Translate outside the app (P1 [BACKLOG], macOS-first)
-- FR-H1: Khi app đang chạy (kể cả ở background), một **global shortcut cấu hình được** (D5, mặc định gợi ý `Ctrl+Shift+T`) kích hoạt dịch nhanh nội dung đang bôi đen (qua clipboard selection).
-- FR-H2: Kết quả dịch hiện ở popup/overlay nhẹ, dùng context + tone + cặp ngôn ngữ hiện hành.
-- FR-H3: Shortcut đăng ký/gỡ ở main; cấu hình được trong Settings.
+### Epic H — Translate outside the app (P1, macOS-first) — ✅ DONE v1 (merged `master`, task `translate-outside-app`)
+> Tách thành `tasks/translate-outside-app/` với requirements cấp-task (AC-084…AC-089) + plan + break-task. Thiết kế **`SelectionSource` port**; v1 = **clipboard adapter** (user tự Cmd+C rồi bấm shortcut) — pure Electron, không cần quyền Accessibility. Popup là window frameless riêng, preload chuyên biệt chỉ lộ `popupApi` (không có `window.api`). AC-084/085 MANUAL macOS.
+- FR-H1: Khi app đang chạy (kể cả ở background), một **global shortcut cấu hình được** (D5, mặc định gợi ý `Ctrl+Shift+T`) kích hoạt dịch nhanh nội dung đang bôi đen (qua clipboard selection). ✅ (v1: user tự copy; auto-synthesize Cmd+C → native adapter follow-up)
+- FR-H2: Kết quả dịch hiện ở popup/overlay nhẹ, dùng context + tone + cặp ngôn ngữ hiện hành. ✅ (popup near-cursor; langs persist trong `config.json`)
+- FR-H3: Shortcut đăng ký/gỡ ở main; cấu hình được trong Settings. ✅ (`globalShortcut` + validate accelerator; `will-quit` → `unregisterAll`)
 
-### Epic D — Real-time meeting translation (P2)
-- FR-D1: Người dùng bật "Meeting mode"; app thu audio (A4: `getDisplayMedia` tab/cửa sổ) và **dịch real-time**, hiển thị phụ đề trực tiếp.
-- FR-D2: Phụ đề **phân biệt người nói** (best-effort, gán nhãn Speaker N — A9).
-- FR-D3: Toàn bộ nội dung được **tổng hợp** thành transcript + summary chạy dần.
-- FR-D4: Mỗi meeting là một **session**: rename, pin, xem lại; lưu file trong `.lingo`.
-- FR-D5: Khi kết thúc, tạo **report** cho phép **chọn ngôn ngữ export**; xuất ra file (A5: Markdown P0).
-- FR-D6: Session/report lưu và đọc lại từ `.lingo` qua main (path confinement).
+### Epic D — Real-time meeting translation (P2) — 🔵 Part 1 (non-STT) DONE (merged `master`, task `meeting-translation`)
+> Tách thành `tasks/meeting-translation/` với requirements cấp-task (AC-090…AC-100) + plan. **Split 2 phần:** Part 1 (session/report/export/consent/path-confine) đã ship; **Part 2 (STT-live) [GATED]** sau 3 điều kiện (key có streaming-STT + probe pass + security audit WS-in-main). FR-D1/D2 thuộc Part 2 gated.
+- FR-D1: Người dùng bật "Meeting mode"; app thu audio (A4: `getDisplayMedia` tab/cửa sổ) và **dịch real-time**, hiển thị phụ đề trực tiếp. ⏳ **Part 2 GATED** (STT-live).
+- FR-D2: Phụ đề **phân biệt người nói** (best-effort, gán nhãn Speaker N — A9). ⏳ **Part 2 GATED**.
+- FR-D3: Toàn bộ nội dung được **tổng hợp** thành transcript + summary chạy dần. ✅ Part 1 (summary tổng hợp khi kết thúc session; running-summary live là Part 2).
+- FR-D4: Mỗi meeting là một **session**: rename, pin, xem lại; lưu file trong `.lingo`. ✅ Part 1 (`.lingo/meetings/<id>.json`).
+- FR-D5: Khi kết thúc, tạo **report** cho phép **chọn ngôn ngữ export**; xuất ra file (A5: Markdown P0). ✅ Part 1.
+- FR-D6: Session/report lưu và đọc lại từ `.lingo` qua main (path confinement). ✅ Part 1 (`resolveLingoPath`/`safeJoin`).
 
 ### INFRA — Local storage `.lingo` (P1, nền tảng cho D) — ✅ DONE (task `local-storage-lingo`)
 > Tách thành `tasks/local-storage-lingo/` với requirements cấp-task (AC-059…AC-065) + plan (D1-A/D2-A/D3-A) + break-task + test-checklist + review (CR APPROVED). Slice **main-only**: root `.lingo` + `resolveLingoPath` confine (safeJoin + realpath symlink guard) + read/write JSON confine. Chưa có IPC/preload/renderer (defer sang consumer đầu tiên C/D).
@@ -173,23 +176,26 @@ Người dùng cần một công cụ dịch đa năng, local-first, hoạt đ�
 - AC-015: GIVEN context=`it` với glossary keyword WHEN dịch tài liệu THEN các keyword bảo vệ **không bị dịch**. → thoả bởi **AC-068** (task; `MANUAL` — provider-dependent).
 - AC-016: GIVEN path tài liệu do renderer cung cấp có `..`/absolute escape WHEN main xử lý THEN bị từ chối (token model + `resolveLingoPath`/`safeJoin`), trả `INVALID_INPUT`. → thoả bởi **AC-072** (task).
 
-### Epic B — [BACKLOG] P1
-- AC-017: GIVEN người dùng upload 3 ảnh WHEN chạy dịch ảnh THEN hệ thống xử lý **tuần tự** và **hiển thị kết quả từng ảnh ngay khi ảnh đó xong** (không chờ cả lô).
-- AC-018: GIVEN một ảnh đã dịch xong WHEN hover vào vùng text dịch THEN tooltip hiện **text gốc** tương ứng vùng đó.
-- AC-019: GIVEN OCR/dịch trả về text WHEN render overlay THEN không dùng `v-html`/`innerHTML` với nội dung đó (invariant 8).
-- AC-020: GIVEN một ảnh lỗi khi xử lý WHEN các ảnh khác vẫn chạy THEN ảnh lỗi hiển thị trạng thái lỗi riêng, không làm hỏng cả lô.
+### Epic B — ✅ IMPLEMENTED (P1, merged `master`)
+> Chi tiết cấp-task ở `tasks/image-translation/requirements.md` (AC-076…AC-083). AC-017…020 dưới đây là AC product gốc, được thoả bởi task `image-translation`.
+- AC-017: GIVEN người dùng upload 3 ảnh WHEN chạy dịch ảnh THEN hệ thống xử lý **tuần tự** và **hiển thị kết quả từng ảnh ngay khi ảnh đó xong** (không chờ cả lô). → thoả bởi **AC-076** (task).
+- AC-018: GIVEN một ảnh đã dịch xong WHEN hover vào vùng text dịch THEN tooltip hiện **text gốc** tương ứng vùng đó. → thoả bởi **AC-078** (task; overlay khi có bbox, list-row khi null).
+- AC-019: GIVEN OCR/dịch trả về text WHEN render overlay THEN không dùng `v-html`/`innerHTML` với nội dung đó (invariant 8). → thoả bởi **AC-079** (task).
+- AC-020: GIVEN một ảnh lỗi khi xử lý WHEN các ảnh khác vẫn chạy THEN ảnh lỗi hiển thị trạng thái lỗi riêng, không làm hỏng cả lô. → thoả bởi **AC-080** (task).
 
-### Epic H — [BACKLOG] P1, macOS-first
-- AC-021: GIVEN app đang chạy nền và người dùng bôi đen text ở app khác WHEN bấm global shortcut đã cấu hình (D5) THEN app dịch nội dung selection (qua clipboard) và hiển thị kết quả popup.
-- AC-022: GIVEN Settings cho đổi shortcut WHEN người dùng đặt tổ hợp mới THEN shortcut cũ được gỡ và tổ hợp mới đăng ký ở main.
+### Epic H — ✅ IMPLEMENTED v1 (P1, macOS-first, merged `master`)
+> Chi tiết cấp-task ở `tasks/translate-outside-app/requirements.md` (AC-084…AC-089). AC-021…022 dưới đây là AC product gốc, được thoả bởi task `translate-outside-app` (v1 clipboard adapter; auto-synthesize Cmd+C là native-adapter follow-up).
+- AC-021: GIVEN app đang chạy nền và người dùng bôi đen text ở app khác WHEN bấm global shortcut đã cấu hình (D5) THEN app dịch nội dung selection (qua clipboard) và hiển thị kết quả popup. → thoả bởi **AC-084** (task; v1 = user tự Cmd+C rồi bấm shortcut, `MANUAL` macOS) + **AC-085** (clipboard rỗng → `NO_SELECTION`).
+- AC-022: GIVEN Settings cho đổi shortcut WHEN người dùng đặt tổ hợp mới THEN shortcut cũ được gỡ và tổ hợp mới đăng ký ở main. → thoả bởi **AC-086** (task; accelerator hợp lệ → reregister+persist, không hợp lệ/đã bị chiếm → `INVALID_INPUT`, giữ binding cũ).
 
-### Epic D — [BACKLOG] P2, macOS-first
-- AC-023: GIVEN người dùng bật Meeting mode và chia sẻ nguồn audio qua `getDisplayMedia` (D6) WHEN có người nói THEN phụ đề dịch hiện gần thời gian thực. `MANUAL`.
-- AC-024: GIVEN nhiều người nói WHEN hiển thị transcript THEN các dòng được gán nhãn người nói khác nhau (best-effort — A9). `MANUAL`.
-- AC-025: GIVEN một meeting đang chạy WHEN kết thúc THEN tạo được session lưu trong `.lingo` với transcript + summary.
-- AC-026: GIVEN một session WHEN người dùng rename hoặc pin THEN thay đổi được lưu và phản ánh khi mở lại.
-- AC-027: GIVEN một session đã kết thúc WHEN người dùng export report và chọn ngôn ngữ đích THEN file report (Markdown, A5) được ghi vào `.lingo` bằng ngôn ngữ đã chọn.
-- AC-028: GIVEN mọi thao tác đọc/ghi session/report WHEN main thực hiện THEN path confine trong `.lingo`, renderer không đặt được path tùy ý.
+### Epic D — 🔵 Part 1 IMPLEMENTED (P2, macOS-first, merged `master`) / Part 2 STT [GATED]
+> Chi tiết cấp-task ở `tasks/meeting-translation/requirements.md` (AC-090…AC-100). AC-023…028 dưới đây là AC product gốc; Part 1 thoả AC-025…028 (session/report/path-confine), **AC-023/024 thuộc Part 2 STT-live còn GATED**.
+- AC-023: GIVEN người dùng bật Meeting mode và chia sẻ nguồn audio qua `getDisplayMedia` (D6) WHEN có người nói THEN phụ đề dịch hiện gần thời gian thực. `MANUAL`. → ⏳ **Part 2 GATED** (AC-090 task).
+- AC-024: GIVEN nhiều người nói WHEN hiển thị transcript THEN các dòng được gán nhãn người nói khác nhau (best-effort — A9). `MANUAL`. → ⏳ **Part 2 GATED** (AC-091 task).
+- AC-025: GIVEN một meeting đang chạy WHEN kết thúc THEN tạo được session lưu trong `.lingo` với transcript + summary. → thoả bởi **AC-093** (task, Part 1).
+- AC-026: GIVEN một session WHEN người dùng rename hoặc pin THEN thay đổi được lưu và phản ánh khi mở lại. → thoả bởi **AC-094** (task, Part 1).
+- AC-027: GIVEN một session đã kết thúc WHEN người dùng export report và chọn ngôn ngữ đích THEN file report (Markdown, A5) được ghi vào `.lingo` bằng ngôn ngữ đã chọn. → thoả bởi **AC-095** (task, Part 1).
+- AC-028: GIVEN mọi thao tác đọc/ghi session/report WHEN main thực hiện THEN path confine trong `.lingo`, renderer không đặt được path tùy ý. → thoả bởi **AC-096** (task, Part 1).
 
 ### INFRA — ✅ DONE (P1)
 > Chi tiết cấp-task ở `tasks/local-storage-lingo/requirements.md` (AC-059…AC-065). AC-029 dưới đây là AC product gốc, được thoả bởi task `local-storage-lingo`.
