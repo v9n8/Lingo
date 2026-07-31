@@ -7,6 +7,7 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'translate', component: () => import('@/views/TranslateView.vue') },
     { path: '/document', name: 'document', component: () => import('@/views/DocumentView.vue') },
+    { path: '/image', name: 'image', component: () => import('@/views/ImageView.vue') },
     { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue') },
   ],
 })
