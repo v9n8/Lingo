@@ -10,7 +10,16 @@ vi.mock('electron', () => ({
 
 const ok: Result<SettingsData> = {
   ok: true,
-  data: { activeProvider: 'gemini', providers: [], defaultContext: 'general', defaultTone: 'neutral', consentCloud: false },
+  data: {
+    activeProvider: 'gemini',
+    providers: [],
+    defaultContext: 'general',
+    defaultTone: 'neutral',
+    consentCloud: false,
+    selectionShortcut: 'Control+Shift+T',
+    selectionFrom: 'auto',
+    selectionTo: 'vi',
+  },
 }
 const addKey = vi.fn(() => ok)
 const removeKey = vi.fn(() => ok)

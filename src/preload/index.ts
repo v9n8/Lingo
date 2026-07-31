@@ -25,6 +25,8 @@ const api: Api = {
   addGlossaryTerm: (term) => ipcRenderer.invoke(IPC.glossaryAdd, term),
   removeGlossaryTerm: (term) => ipcRenderer.invoke(IPC.glossaryRemove, term),
   translateImage: (req) => ipcRenderer.invoke(IPC.imageTranslate, req),
+  setSelectionShortcut: (accel) => ipcRenderer.invoke(IPC.settingsSetShortcut, accel),
+  setSelectionLangs: (from, to) => ipcRenderer.invoke(IPC.settingsSetSelectionLangs, from, to),
 }
 
 contextBridge.exposeInMainWorld('api', api)

@@ -23,6 +23,10 @@ export const IPC = {
   glossaryAdd: 'glossary:add', // FR-C3 — persist a user glossary term
   glossaryRemove: 'glossary:remove', // FR-C3 — remove a user glossary term
   imageTranslate: 'image:translate', // FR-B2 — OCR + translate one image per call (multimodal)
+  settingsSetShortcut: 'settings:set-shortcut', // FR-H6 — reregister the global selection shortcut
+  settingsSetSelectionLangs: 'settings:set-selection-langs', // FR-H6 — persisted selection language pair
+  popupState: 'popup:state', // FR-H4 — main → popup, one-way state push (NOT on Api)
+  popupClose: 'popup:close', // FR-H5 — popup → main, request-close (NOT on Api)
 } as const
 
 /** Stable machine-readable error codes the renderer switches on (never the message). */
@@ -42,6 +46,8 @@ export type ErrorCode =
   | 'CLOUD_CONSENT_REQUIRED' // consent flag is false; content must not leave the machine (AC-070)
   | 'IMAGE_TRANSLATE_FAILED' // provider/parse failure in the image flow (AC-080)
   | 'UNSUPPORTED_IMAGE_FORMAT' // ext ∉ allowlist OR magic bytes not png/jpeg/webp — no provider call (AC-081)
+  | 'NO_SELECTION' // quick-translate: selection/clipboard empty — no provider call (AC-085)
+  | 'ACCESSIBILITY_PERMISSION_REQUIRED' // native selection capture blocked by macOS permission (AC-088; native adapter)
 
 export interface IpcError {
   code: ErrorCode
@@ -52,6 +58,10 @@ export interface IpcError {
 export type Result<T> = { ok: true; data: T } | { ok: false; error: IpcError }
 
 export const MAX_TRANSLATE_TEXT = 5000
+
+// Default global selection shortcut (Electron accelerator syntax, D5/FR-H1). The
+// single source of truth; main persists a user override in config.json.
+export const DEFAULT_SELECTION_SHORTCUT = 'Control+Shift+T'
 
 // Reject oversized documents before reading them (DoS guard, NFR-C2). Chosen so a
 // large document still fits a handful of MAX_TRANSLATE_TEXT chunks.
@@ -215,6 +225,30 @@ export interface SettingsData {
   defaultContext: ContextId // init value for TranslateView (FR-J4)
   defaultTone: ToneId // FR-J4
   consentCloud: boolean // FR-C5/D8 — non-secret one-time cloud-data consent flag
+  selectionShortcut: string // FR-H1/H6 — the configured global selection accelerator
+  selectionFrom: string // FR-H3 — 'auto' or a LANGUAGES code for quick-translate
+  selectionTo: string // FR-H3 — a LANGUAGES code for quick-translate
+}
+
+/**
+ * State pushed from main to the result popup (FR-H4). Its own surface — NOT on
+ * `Api`; carries only display text, never a key or a raw error/stack.
+ */
+export interface PopupState {
+  status: 'loading' | 'done' | 'error'
+  translated?: string
+  detectedLanguage?: string | null
+  code?: ErrorCode // set when status === 'error'; the popup maps it to friendly copy
+}
+
+/**
+ * The dedicated, least-privilege popup bridge (security.md invariant 2). Exposed
+ * on `window.popupApi` in the popup renderer ONLY — it must never receive the
+ * key-mutating `window.api`. Two fixed methods over two fixed channels.
+ */
+export interface PopupApi {
+  onPopupState(cb: (state: PopupState) => void): () => void // returns an unsubscribe fn
+  closePopup(): void
 }
 
 /**
@@ -241,4 +275,6 @@ export interface Api {
   addGlossaryTerm(term: string): Promise<Result<string[]>>
   removeGlossaryTerm(term: string): Promise<Result<string[]>>
   translateImage(req: ImageTranslateRequest): Promise<Result<ImageTranslateData>>
+  setSelectionShortcut(accel: string): Promise<Result<SettingsData>>
+  setSelectionLangs(from: string, to: string): Promise<Result<SettingsData>>
 }

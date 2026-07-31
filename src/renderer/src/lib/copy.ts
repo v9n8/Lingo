@@ -138,4 +138,6 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   CLOUD_CONSENT_REQUIRED: 'Cần đồng ý gửi nội dung tài liệu lên nhà cung cấp cloud trước khi dịch.',
   IMAGE_TRANSLATE_FAILED: 'Dịch ảnh thất bại. Kiểm tra kết nối và thử lại.',
   UNSUPPORTED_IMAGE_FORMAT: 'Định dạng ảnh chưa được hỗ trợ. Hãy chọn ảnh .png, .jpg, .jpeg hoặc .webp.',
+  NO_SELECTION: 'Không có văn bản được chọn. Hãy sao chép đoạn cần dịch rồi bấm phím tắt.',
+  ACCESSIBILITY_PERMISSION_REQUIRED: 'Cần cấp quyền Trợ năng (Accessibility) để đọc vùng đang chọn.',
 }
