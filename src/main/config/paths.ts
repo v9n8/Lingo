@@ -2,9 +2,13 @@ import { app } from 'electron'
 import { existsSync, realpathSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 
-/** Absolute path of the app's config file (holds the API key). Confined to userData. */
+/**
+ * Absolute path of the app's config file (holds the API key). A main-owned
+ * constant under the `.lingo` root — never renderer-derived, so no traversal
+ * surface (invariant 5). No migration of a pre-existing `<userData>/config.json`.
+ */
 export function configFilePath(): string {
-  return join(app.getPath('userData'), 'config.json')
+  return join(lingoRootPath(), 'config.json')
 }
 
 /**

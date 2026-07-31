@@ -7,7 +7,7 @@ import { join } from 'node:path'
 const state = vi.hoisted(() => ({ userData: '' }))
 vi.mock('electron', () => ({ app: { getPath: () => state.userData } }))
 
-import { lingoRootPath, resolveLingoPath } from './paths'
+import { configFilePath, lingoRootPath, resolveLingoPath } from './paths'
 
 let root: string
 beforeEach(() => {
@@ -20,6 +20,12 @@ afterEach(() => rmSync(state.userData, { recursive: true, force: true }))
 describe('lingoRootPath (FR-LS1)', () => {
   it('points at <userData>/.lingo', () => {
     expect(lingoRootPath()).toBe(join(state.userData, '.lingo'))
+  })
+})
+
+describe('configFilePath (AC-001)', () => {
+  it('lives under the .lingo root, not directly in userData', () => {
+    expect(configFilePath()).toBe(join(state.userData, '.lingo', 'config.json'))
   })
 })
 
