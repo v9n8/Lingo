@@ -27,6 +27,12 @@ export const IPC = {
   settingsSetSelectionLangs: 'settings:set-selection-langs', // FR-H6 — persisted selection language pair
   popupState: 'popup:state', // FR-H4 — main → popup, one-way state push (NOT on Api)
   popupClose: 'popup:close', // FR-H5 — popup → main, request-close (NOT on Api)
+  meetingSessionList: 'meeting:session-list', // FR-D6 — list persisted meeting sessions
+  meetingSessionGet: 'meeting:session-get', // FR-D6/D8 — read one session from .lingo
+  meetingSessionRename: 'meeting:session-rename', // FR-D6 — persist a new title (AC-094)
+  meetingSessionPin: 'meeting:session-pin', // FR-D6 — persist the pinned flag (AC-094)
+  meetingSessionEnd: 'meeting:session-end', // FR-D6 — finalize + persist a session (AC-093)
+  meetingReportExport: 'meeting:report-export', // FR-D7 — Markdown report in a chosen language (AC-095)
 } as const
 
 /** Stable machine-readable error codes the renderer switches on (never the message). */
@@ -48,6 +54,9 @@ export type ErrorCode =
   | 'UNSUPPORTED_IMAGE_FORMAT' // ext ∉ allowlist OR magic bytes not png/jpeg/webp — no provider call (AC-081)
   | 'NO_SELECTION' // quick-translate: selection/clipboard empty — no provider call (AC-085)
   | 'ACCESSIBILITY_PERMISSION_REQUIRED' // native selection capture blocked by macOS permission (AC-088; native adapter)
+  | 'SESSION_WRITE_FAILED' // meeting session could not be persisted to .lingo (AC-093/094)
+  | 'SESSION_READ_FAILED' // meeting session missing/corrupt on read from .lingo (AC-094)
+  | 'REPORT_EXPORT_FAILED' // meeting report render/write failure (AC-095)
 
 export interface IpcError {
   code: ErrorCode
@@ -82,6 +91,46 @@ export const MAX_IMAGE_BYTES = 5_000_000
 // Renderer-only soft cap on images added at once — pure UX, NOT a security control
 // (main enforces nothing per-batch; OQ-B3).
 export const MAX_IMAGE_BATCH = 20
+
+// Meeting session bounds — main re-validates every renderer-supplied session field
+// (invariant 3) before it is persisted or exported. A session id is used to derive
+// the .lingo filename, so it is restricted to a filename-safe charset (no path
+// separators, no dots) AND still double-guarded by safeJoin/resolveLingoPath (AC-096).
+export const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
+export const MAX_SESSION_TITLE = 200
+export const MAX_TRANSCRIPT_LINES = 5000
+export const MAX_TRANSCRIPT_TEXT = 5000 // per-line source/translated text cap (DoS guard)
+
+/** One utterance line of a meeting transcript. `speaker` is best-effort (null when unknown). */
+export interface TranscriptLine {
+  speaker: string | null
+  sourceText: string
+  translatedText: string
+}
+
+/**
+ * A persisted meeting session (FR-D6). Stored as `.lingo/meetings/<id>.json` — local,
+ * non-secret data only; the API key never lives here (invariant 4). `createdAt` is epoch ms.
+ */
+export interface MeetingSession {
+  id: string
+  title: string
+  pinned: boolean
+  createdAt: number
+  lines: TranscriptLine[]
+  summary: string
+}
+
+/** Export a session's report to Markdown in the chosen target language (FR-D7, AC-095). */
+export interface ReportExportRequest {
+  sessionId: string
+  to: string // a known LANGUAGES code (not 'auto'); main re-validates
+}
+
+/** Result of a report export — basename only, never an absolute path back to the renderer (invariant 5). */
+export interface ReportExportData {
+  savedName: string
+}
 
 export interface PickedDocument {
   token: string // opaque handle; main maps it to the absolute path — renderer never sees the path
@@ -277,4 +326,10 @@ export interface Api {
   translateImage(req: ImageTranslateRequest): Promise<Result<ImageTranslateData>>
   setSelectionShortcut(accel: string): Promise<Result<SettingsData>>
   setSelectionLangs(from: string, to: string): Promise<Result<SettingsData>>
+  listMeetingSessions(): Promise<Result<MeetingSession[]>>
+  getMeetingSession(sessionId: string): Promise<Result<MeetingSession>>
+  renameMeetingSession(sessionId: string, title: string): Promise<Result<MeetingSession>>
+  pinMeetingSession(sessionId: string, pinned: boolean): Promise<Result<MeetingSession>>
+  endMeetingSession(session: MeetingSession): Promise<Result<MeetingSession>>
+  exportMeetingReport(req: ReportExportRequest): Promise<Result<ReportExportData>>
 }

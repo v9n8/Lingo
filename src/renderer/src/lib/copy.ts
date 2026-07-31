@@ -155,4 +155,7 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   UNSUPPORTED_IMAGE_FORMAT: 'Định dạng ảnh chưa được hỗ trợ. Hãy chọn ảnh .png, .jpg, .jpeg hoặc .webp.',
   NO_SELECTION: 'Không có văn bản được chọn. Hãy sao chép đoạn cần dịch rồi bấm phím tắt.',
   ACCESSIBILITY_PERMISSION_REQUIRED: 'Cần cấp quyền Trợ năng (Accessibility) để đọc vùng đang chọn.',
+  SESSION_WRITE_FAILED: 'Không thể lưu phiên họp. Vui lòng thử lại.',
+  SESSION_READ_FAILED: 'Không thể đọc phiên họp. Tệp có thể bị thiếu hoặc hỏng.',
+  REPORT_EXPORT_FAILED: 'Xuất báo cáo thất bại. Kiểm tra kết nối và thử lại.',
 }
