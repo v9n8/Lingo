@@ -1,4 +1,4 @@
-import { MAX_IMAGE_BYTES } from '@shared/ipc'
+import { MAX_IMAGE_BYTES, SUPPORTED_IMAGE_EXTS } from '@shared/ipc'
 import type { ErrorCode, ImageTranslateData, ImageTranslateRequest, Result } from '@shared/ipc'
 import type { Provider } from '@shared/providers'
 import type { ImageTranslateCall, TranslationProvider } from '../adapters/providers'
@@ -41,10 +41,13 @@ export async function runImageTranslation(
     return fail('INVALID_INPUT', 'Image is empty or exceeds the size limit')
   }
 
-  // Authoritative format: the renderer-supplied ext/MIME is untrusted; main sniffs
-  // the real bytes and derives the outbound MIME itself (AC-081, invariant 3).
+  // Format gate (AC-081): reject an ext outside the allowlist AND re-derive the
+  // real format from magic bytes — the renderer-supplied ext/MIME is untrusted,
+  // so a forged .png that is actually a .gif is rejected here (invariant 3). The
+  // outbound MIME comes from the sniff, never from the renderer.
+  const extAllowed = (SUPPORTED_IMAGE_EXTS as readonly string[]).includes(req.ext.toLowerCase())
   const format = detectImageFormat(req.bytes)
-  if (format === null) {
+  if (!extAllowed || format === null) {
     return fail('UNSUPPORTED_IMAGE_FORMAT', 'This image format is not supported')
   }
 

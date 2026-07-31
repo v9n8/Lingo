@@ -3,6 +3,7 @@ import { registerSettingsIpc } from './settings'
 import { registerGrammarIpc } from './grammar'
 import { registerDocumentIpc } from './document'
 import { registerGlossaryIpc } from './glossary'
+import { registerImageIpc } from './image'
 
 /** Register every allowlisted IPC handler exactly once, at app startup. */
 export function registerIpc(): void {
@@ -11,4 +12,5 @@ export function registerIpc(): void {
   registerGrammarIpc()
   registerDocumentIpc()
   registerGlossaryIpc()
+  registerImageIpc()
 }

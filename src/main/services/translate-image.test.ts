@@ -95,6 +95,14 @@ describe('runImageTranslation', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('AC-081: an ext outside the allowlist → UNSUPPORTED_IMAGE_FORMAT even with valid bytes', async () => {
+    const { provider, calls } = echoProvider()
+    const res = await runImageTranslation(makeReq({ ext: '.gif' }), provider, fakeStore())
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error.code).toBe('UNSUPPORTED_IMAGE_FORMAT')
+    expect(calls).toHaveLength(0)
+  })
+
   it('AC-038 parity: a disallowed model returns INVALID_INPUT before any provider call', async () => {
     const { provider, calls } = echoProvider()
     const res = await runImageTranslation(makeReq(), provider, fakeStore({ isModelAllowed: () => false }))
