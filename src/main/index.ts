@@ -1,8 +1,13 @@
 import { join } from 'node:path'
-import { app, shell, session, BrowserWindow } from 'electron'
+import { app, ipcMain, session, BrowserWindow, globalShortcut } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
+import { IPC } from '@shared/ipc'
 import { registerIpc } from './ipc'
 import { ensureLingoRoot } from './config/lingo-store'
+import { harden, hardenedWebPreferences } from './window'
+import { registerSelectionShortcut } from './shortcut'
+import { closePopup } from './popup-window'
+import { getSelectionShortcut } from './config/key-store'
 
 /**
  * Content-Security-Policy. Production is strict (no unsafe-inline/eval).
@@ -42,27 +47,11 @@ function createWindow(): void {
     show: false,
     autoHideMenuBar: true,
     title: 'v9n8Lingo',
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      contextIsolation: true, // invariant 1
-      sandbox: true,
-      nodeIntegration: false,
-    },
+    webPreferences: hardenedWebPreferences('../preload/index.js'),
   })
 
   win.once('ready-to-show', () => win.show())
-
-  // Navigation lockdown (invariant 6): external links open in the OS browser,
-  // never inside the app shell; block off-origin full-page navigations.
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
-    return { action: 'deny' }
-  })
-  win.webContents.on('will-navigate', (e, url) => {
-    const devUrl = process.env['ELECTRON_RENDERER_URL']
-    const isInternal = url.startsWith('file://') || (devUrl ? url.startsWith(devUrl) : false)
-    if (!isInternal) e.preventDefault()
-  })
+  harden(win) // invariants 1 & 6, shared with the popup so they cannot drift
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
@@ -90,12 +79,24 @@ app.whenReady().then(() => {
   app.on('browser-window-created', (_e, window) => optimizer.watchWindowShortcuts(window))
 
   registerIpc()
+
+  // Popup → main: request-close (one-way). The ONLY inbound popup channel; no
+  // arg, no round-trip (invariant 2/3).
+  ipcMain.on(IPC.popupClose, () => closePopup())
+
   createWindow()
+
+  // FR-H1 — register the persisted global selection shortcut so it fires even
+  // when the window is unfocused/closed (main owns it, not the renderer).
+  registerSelectionShortcut(getSelectionShortcut())
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
+
+// Release every global accelerator on quit so nothing leaks past the app.
+app.on('will-quit', () => globalShortcut.unregisterAll())
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

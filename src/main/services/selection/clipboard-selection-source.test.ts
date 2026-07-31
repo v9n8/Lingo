@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const readText = vi.fn<[], string>(() => '')
+const readText = vi.fn((): string => '')
 vi.mock('electron', () => ({ clipboard: { readText: () => readText() } }))
 
 import { clipboardSelectionSource } from './clipboard-selection-source'

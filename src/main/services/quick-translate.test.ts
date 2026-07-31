@@ -27,10 +27,10 @@ function sourceOf(text: string, restore = () => {}): SelectionSource {
 
 describe('runQuickTranslate (Epic H)', () => {
   it('AC-084: builds a TranslateRequest from persisted langs/defaults and delegates', async () => {
-    const translateFn = vi.fn(async (): Promise<Result<TranslateData>> => ok)
+    const translateFn = vi.fn((_req: TranslateRequest): Promise<Result<TranslateData>> => Promise.resolve(ok))
     const res = await runQuickTranslate(sourceOf('  hello  '), translateFn, makeStore())
     expect(res).toEqual(ok)
-    const req = translateFn.mock.calls[0][0] as TranslateRequest
+    const req = translateFn.mock.calls[0][0]
     expect(req).toEqual({
       text: 'hello', // trimmed
       from: 'auto',
