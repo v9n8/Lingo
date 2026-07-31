@@ -1,4 +1,4 @@
-import type { GrammarResult } from '@shared/ipc'
+import type { GrammarResult, ImageTextRegion } from '@shared/ipc'
 import type { ContextId, Provider, ToneId } from '@shared/providers'
 
 export interface TranslateCall {
@@ -23,6 +23,21 @@ export interface GrammarCall {
   context: ContextId
   tone: ToneId
   model: string // user-chosen model, validated in main before it reaches here (AC-052)
+}
+
+export interface ImageTranslateCall {
+  imageBase64: string // base64 of the raw bytes — encoded once at the adapter boundary (OQ-B2)
+  mimeType: string // true MIME derived from magic bytes in main, never renderer-claimed
+  from: string // 'auto' or a LANGUAGES code
+  to: string
+  context: ContextId
+  tone: ToneId
+  model: string // user-chosen multimodal model, validated in main before it reaches here (AC-038)
+}
+
+export interface ImageProviderResult {
+  regions: ImageTextRegion[]
+  detectedLanguage: string | null
 }
 
 /** Renderer-safe model metadata from a provider's list-models endpoint (DJ8). */
@@ -56,6 +71,10 @@ export interface TranslationProvider {
   // Checks grammar of call.text under the selected context+tone. Throws
   // ProviderError on failure so grammar reuses the same D4 rotation (FR-I8).
   checkGrammar(call: GrammarCall, apiKey: string): Promise<GrammarResult>
+  // OCR + translate one image in a single multimodal call, returning positioned
+  // text regions (best-effort bbox). Rides the same endpoint/host as translate —
+  // no new origin (invariant 7). Throws ProviderError so it reuses D4 rotation.
+  translateImage(call: ImageTranslateCall, apiKey: string): Promise<ImageProviderResult>
 }
 
 /**

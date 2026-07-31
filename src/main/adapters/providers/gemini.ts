@@ -1,9 +1,18 @@
 import type { GrammarResult } from '@shared/ipc'
 import { PROVIDER_ORIGINS, assertAllowlisted } from './origins'
-import { buildGrammarPrompt, buildTranslatePrompt, parseGrammarReply, parseProviderReply } from './prompt'
+import {
+  buildGrammarPrompt,
+  buildImageTranslatePrompt,
+  buildTranslatePrompt,
+  parseGrammarReply,
+  parseImageReply,
+  parseProviderReply,
+} from './prompt'
 import { ProviderError, classifyHttpStatus } from './types'
 import type {
   GrammarCall,
+  ImageProviderResult,
+  ImageTranslateCall,
   ModelInfo,
   ProviderFailureKind,
   ProviderResult,
@@ -120,5 +129,36 @@ export const geminiProvider: TranslationProvider = {
     }
 
     return parseGrammarReply(firstText(await res.json()))
+  },
+
+  async translateImage(call: ImageTranslateCall, apiKey: string): Promise<ImageProviderResult> {
+    const endpoint = generateEndpoint(call.model)
+    assertAllowlisted(endpoint)
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-goog-api-key': apiKey, // keep the key in a header, never in the URL
+      },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: buildImageTranslatePrompt(call) },
+              // Same generateContent endpoint as text; the image rides as an
+              // inline_data part — no new host (invariant 7). MIME is main-derived.
+              { inline_data: { mime_type: call.mimeType, data: call.imageBase64 } },
+            ],
+          },
+        ],
+      }),
+    })
+
+    if (!res.ok) {
+      throw new ProviderError(classifyGemini(res.status, await res.text()), `Gemini responded ${res.status}`)
+    }
+
+    return parseImageReply(firstText(await res.json()))
   },
 }

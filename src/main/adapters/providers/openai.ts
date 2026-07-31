@@ -1,8 +1,23 @@
 import type { GrammarResult } from '@shared/ipc'
 import { PROVIDER_ORIGINS, assertAllowlisted } from './origins'
-import { buildGrammarPrompt, buildTranslatePrompt, parseGrammarReply, parseProviderReply } from './prompt'
+import {
+  buildGrammarPrompt,
+  buildImageTranslatePrompt,
+  buildTranslatePrompt,
+  parseGrammarReply,
+  parseImageReply,
+  parseProviderReply,
+} from './prompt'
 import { ProviderError, classifyHttpStatus } from './types'
-import type { GrammarCall, ModelInfo, ProviderResult, TranslateCall, TranslationProvider } from './types'
+import type {
+  GrammarCall,
+  ImageProviderResult,
+  ImageTranslateCall,
+  ModelInfo,
+  ProviderResult,
+  TranslateCall,
+  TranslationProvider,
+} from './types'
 
 // OpenAI Chat Completions + Models APIs. The origin is stable and allowlisted.
 // UNVERIFIED IN THIS ENVIRONMENT (no live key): the list-models path, the
@@ -101,5 +116,37 @@ export const openaiProvider: TranslationProvider = {
     }
 
     return parseGrammarReply(firstText(await res.json()))
+  },
+
+  async translateImage(call: ImageTranslateCall, apiKey: string): Promise<ImageProviderResult> {
+    assertAllowlisted(CHAT_ENDPOINT)
+
+    const res = await fetch(CHAT_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: call.model,
+        messages: [
+          {
+            role: 'user',
+            // Same /v1/chat/completions endpoint as text; the image rides as an
+            // image_url data URL — no new host (invariant 7). MIME is main-derived.
+            content: [
+              { type: 'text', text: buildImageTranslatePrompt(call) },
+              { type: 'image_url', image_url: { url: `data:${call.mimeType};base64,${call.imageBase64}` } },
+            ],
+          },
+        ],
+      }),
+    })
+
+    if (!res.ok) {
+      throw new ProviderError(classifyHttpStatus(res.status), `OpenAI responded ${res.status}`)
+    }
+
+    return parseImageReply(firstText(await res.json()))
   },
 }
