@@ -20,6 +20,8 @@ export const COPY = {
     syncingButton: 'Đang đồng bộ…',
     needKeyToSync: 'Thêm key trước khi đồng bộ model.',
     modelsHeading: 'Model',
+    toggleProviderLabel: (label: string): string => `Thu gọn/mở rộng cài đặt ${label}`,
+    toggleModelsLabel: 'Thu gọn/mở rộng danh sách model',
     noModels: 'Chưa có model. Bấm "Đồng bộ model" để tải danh sách.',
     defaultModelLabel: 'Model mặc định',
     noDefaultOption: 'Chưa chọn',
