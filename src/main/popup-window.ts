@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
 import { is } from '@electron-toolkit/utils'
-import { IPC } from '@shared/ipc'
+import { POPUP_STATE } from '@shared/popup-ipc'
 import type { PopupState } from '@shared/ipc'
 import { harden, hardenedWebPreferences } from './window'
 
@@ -36,7 +36,7 @@ function createPopup(): BrowserWindow {
   // FR-H5 — losing focus dismisses the popup (kept alive for reuse).
   win.on('blur', () => win.hide())
   win.webContents.on('did-finish-load', () => {
-    if (pendingState) win.webContents.send(IPC.popupState, pendingState)
+    if (pendingState) win.webContents.send(POPUP_STATE, pendingState)
   })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
@@ -60,7 +60,7 @@ function positionNearCursor(win: BrowserWindow): void {
 
 function push(state: PopupState): void {
   pendingState = state
-  if (popup && !popup.webContents.isLoading()) popup.webContents.send(IPC.popupState, state)
+  if (popup && !popup.webContents.isLoading()) popup.webContents.send(POPUP_STATE, state)
 }
 
 export function showPopupNearCursor(state: PopupState): void {

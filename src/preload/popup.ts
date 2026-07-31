@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { IpcRendererEvent } from 'electron'
-import { IPC } from '@shared/ipc'
+import { POPUP_CLOSE, POPUP_STATE } from '@shared/popup-ipc'
 import type { PopupApi, PopupState } from '@shared/ipc'
 
 // Dedicated, least-privilege bridge for the result popup (security.md invariant 2).
@@ -9,11 +9,11 @@ import type { PopupApi, PopupState } from '@shared/ipc'
 const popupApi: PopupApi = {
   onPopupState(cb: (state: PopupState) => void) {
     const handler = (_e: IpcRendererEvent, state: PopupState): void => cb(state)
-    ipcRenderer.on(IPC.popupState, handler)
-    return () => ipcRenderer.removeListener(IPC.popupState, handler)
+    ipcRenderer.on(POPUP_STATE, handler)
+    return () => ipcRenderer.removeListener(POPUP_STATE, handler)
   },
   closePopup() {
-    ipcRenderer.send(IPC.popupClose)
+    ipcRenderer.send(POPUP_CLOSE)
   },
 }
 

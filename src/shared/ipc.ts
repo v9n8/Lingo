@@ -25,8 +25,8 @@ export const IPC = {
   imageTranslate: 'image:translate', // FR-B2 — OCR + translate one image per call (multimodal)
   settingsSetShortcut: 'settings:set-shortcut', // FR-H6 — reregister the global selection shortcut
   settingsSetSelectionLangs: 'settings:set-selection-langs', // FR-H6 — persisted selection language pair
-  popupState: 'popup:state', // FR-H4 — main → popup, one-way state push (NOT on Api)
-  popupClose: 'popup:close', // FR-H5 — popup → main, request-close (NOT on Api)
+  // NOTE: popup channels live in ./popup-ipc.ts (POPUP_STATE/POPUP_CLOSE) so the
+  // sandboxed popup preload shares no runtime chunk with the main preload.
   meetingSessionList: 'meeting:session-list', // FR-D6 — list persisted meeting sessions
   meetingSessionGet: 'meeting:session-get', // FR-D6/D8 — read one session from .lingo
   meetingSessionRename: 'meeting:session-rename', // FR-D6 — persist a new title (AC-094)

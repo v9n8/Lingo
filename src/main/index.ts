@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { app, ipcMain, session, BrowserWindow, globalShortcut } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
-import { IPC } from '@shared/ipc'
+import { POPUP_CLOSE } from '@shared/popup-ipc'
 import { registerIpc } from './ipc'
 import { ensureLingoRoot } from './config/lingo-store'
 import { harden, hardenedWebPreferences } from './window'
@@ -82,7 +82,7 @@ app.whenReady().then(() => {
 
   // Popup → main: request-close (one-way). The ONLY inbound popup channel; no
   // arg, no round-trip (invariant 2/3).
-  ipcMain.on(IPC.popupClose, () => closePopup())
+  ipcMain.on(POPUP_CLOSE, () => closePopup())
 
   createWindow()
 
