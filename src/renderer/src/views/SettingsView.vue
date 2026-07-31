@@ -24,6 +24,24 @@ function toggleModels(provider: Provider): void {
   modelsExpanded[provider] = !modelsExpanded[provider]
 }
 
+// Inline 2-step delete: the model whose row is in confirm state, keyed
+// `${provider}:${modelId}`. null = no row confirming (FR-6).
+const confirmingDelete = ref<string | null>(null)
+const deleteKey = (provider: Provider, modelId: string): string => `${provider}:${modelId}`
+
+function startDelete(provider: Provider, modelId: string): void {
+  confirmingDelete.value = deleteKey(provider, modelId)
+}
+
+function cancelDelete(): void {
+  confirmingDelete.value = null
+}
+
+async function confirmDelete(provider: Provider, modelId: string): Promise<void> {
+  await settings.deleteModel(provider, modelId)
+  confirmingDelete.value = null
+}
+
 // Target can't be "detect" — that only makes sense as a source.
 const targetLanguages = computed(() => LANGUAGES.filter((l) => l.code !== 'auto'))
 
@@ -375,6 +393,31 @@ function onChangeSelectionTo(event: Event): void {
               :for="`${p.id}-${m.id}`"
               class="flex-1 truncate"
             >{{ m.displayName }}</label>
+            <template v-if="confirmingDelete === `${p.id}:${m.id}`">
+              <span class="text-xs text-muted">{{ COPY.settings.deleteModelConfirm }}</span>
+              <button
+                :disabled="settings.saving"
+                class="rounded-md border border-danger px-2 py-0.5 text-xs text-danger disabled:opacity-50"
+                @click="confirmDelete(p.id, m.id)"
+              >
+                {{ COPY.settings.deleteConfirmButton }}
+              </button>
+              <button
+                class="rounded-md border border-border px-2 py-0.5 text-xs text-muted"
+                @click="cancelDelete"
+              >
+                {{ COPY.settings.deleteCancelButton }}
+              </button>
+            </template>
+            <button
+              v-else
+              :disabled="settings.saving"
+              class="text-danger disabled:opacity-50"
+              :aria-label="COPY.settings.deleteModelLabel(m.displayName)"
+              @click="startDelete(p.id, m.id)"
+            >
+              <Trash2 :size="16" />
+            </button>
           </li>
         </ul>
 
