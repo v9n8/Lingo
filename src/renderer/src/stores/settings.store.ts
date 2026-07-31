@@ -20,7 +20,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const selectionTo = ref<string>('vi')
   const glossary = ref<string[]>([])
   const saving = ref(false)
-  const syncing = reactive<Record<Provider, boolean>>({ gemini: false, claude: false, openai: false })
+  const syncing = reactive<Record<Provider, boolean>>({ gemini: false, openai: false })
   const error = ref<string | null>(null)
 
   function apply(data: SettingsData): void {

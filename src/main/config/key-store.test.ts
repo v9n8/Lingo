@@ -61,9 +61,9 @@ describe('key-store (AC-005, AC-010)', () => {
   })
 
   it('AC-010: no serialized metadata contains a key value', () => {
-    addKey('claude', 'sk-ant-topsecret')
+    addKey('openai', 'sk-openai-topsecret')
     const serialized = JSON.stringify(getMetadata())
-    expect(serialized).not.toContain('sk-ant-topsecret')
+    expect(serialized).not.toContain('sk-openai-topsecret')
   })
 
   it('removeKeyAt drops the key at the given index', () => {
@@ -88,7 +88,7 @@ describe('key-store (AC-005, AC-010)', () => {
 
 describe('key-store — model sync & defaults (AC-033/034/035/043/044/AC-038)', () => {
   it('AC-043: a pre-Epic-J config (no model fields) loads with empty models + safe defaults', () => {
-    writeFileSync(configPath, JSON.stringify({ activeProvider: 'claude', providers: { gemini: ['k'], claude: [], openai: [] } }))
+    writeFileSync(configPath, JSON.stringify({ activeProvider: 'openai', providers: { gemini: ['k'], openai: [] } }))
     expect(getModels('gemini')).toEqual([])
     expect(getDefaultModel('gemini')).toBeNull()
     expect(getDefaults()).toEqual({ context: 'general', tone: 'neutral' })
@@ -161,7 +161,7 @@ describe('cloud-data consent (AC-071, D8)', () => {
   })
 
   it('AC-071: a legacy config (no consent field) reads as false, not an error', () => {
-    writeFileSync(configPath, JSON.stringify({ activeProvider: 'gemini', providers: { gemini: [], claude: [], openai: [] } }))
+    writeFileSync(configPath, JSON.stringify({ activeProvider: 'gemini', providers: { gemini: [], openai: [] } }))
     expect(getConsent()).toBe(false)
   })
 
@@ -174,7 +174,7 @@ describe('cloud-data consent (AC-071, D8)', () => {
   })
 
   it('a non-boolean consent value in a hand-edited file is coerced to false', () => {
-    writeFileSync(configPath, JSON.stringify({ providers: { gemini: [], claude: [], openai: [] }, consentCloud: 'yes' }))
+    writeFileSync(configPath, JSON.stringify({ providers: { gemini: [], openai: [] }, consentCloud: 'yes' }))
     expect(getConsent()).toBe(false)
   })
 })
@@ -202,7 +202,7 @@ describe('quick-translate settings (Epic H, H3)', () => {
   })
 
   it('a pre-Epic-H config (no selection fields) loads with safe defaults, not an error', () => {
-    writeFileSync(configPath, JSON.stringify({ activeProvider: 'gemini', providers: { gemini: [], claude: [], openai: [] } }))
+    writeFileSync(configPath, JSON.stringify({ activeProvider: 'gemini', providers: { gemini: [], openai: [] } }))
     expect(getSelectionShortcut()).toBe('Control+Shift+T')
     expect(getSelectionLangs()).toEqual({ from: 'auto', to: 'vi' })
   })
@@ -210,7 +210,7 @@ describe('quick-translate settings (Epic H, H3)', () => {
   it('an unknown language in a hand-edited file falls back to the default', () => {
     writeFileSync(
       configPath,
-      JSON.stringify({ providers: { gemini: [], claude: [], openai: [] }, selectionFrom: 'klingon', selectionTo: 42 }),
+      JSON.stringify({ providers: { gemini: [], openai: [] }, selectionFrom: 'klingon', selectionTo: 42 }),
     )
     expect(getSelectionLangs()).toEqual({ from: 'auto', to: 'vi' })
   })

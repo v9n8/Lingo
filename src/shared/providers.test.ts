@@ -19,6 +19,7 @@ describe('provider/context/tone constants and guards (AC-004)', () => {
 
   it('rejects values outside the frozen lists', () => {
     expect(isProvider('deepl')).toBe(false)
+    expect(isProvider('claude')).toBe(false) // AC-003 — Claude removed from the provider surface
     expect(isContextId('legal')).toBe(false)
     expect(isToneId('sarcastic')).toBe(false)
     expect(isProvider(42)).toBe(false)

@@ -1,6 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { geminiProvider } from './gemini'
-import { claudeProvider } from './claude'
 import { openaiProvider } from './openai'
 import { ProviderError } from './types'
 
@@ -40,15 +39,6 @@ describe('listModels — per-provider DJ3 filter + displayName (AC-031/042/DJ8)'
     expect(models).toEqual([
       { id: 'gpt-4o-mini', displayName: 'gpt-4o-mini' },
       { id: 'gpt-4o', displayName: 'gpt-4o' },
-    ])
-  })
-
-  it('Claude keeps every returned model and falls back to id when display_name is missing', async () => {
-    mockFetchOnce({ data: [{ id: 'claude-opus-4-8', display_name: 'Claude Opus 4.8' }, { id: 'claude-x' }] })
-    const models = await claudeProvider.listModels('key')
-    expect(models).toEqual([
-      { id: 'claude-opus-4-8', displayName: 'Claude Opus 4.8' },
-      { id: 'claude-x', displayName: 'claude-x' },
     ])
   })
 

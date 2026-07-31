@@ -98,8 +98,8 @@ describe('settings IPC validation (invariant 3)', () => {
   it('delegates a valid remove-key and set-active-provider', () => {
     invoke(IPC.settingsRemoveKey, 'openai', 0)
     expect(removeKey).toHaveBeenCalledWith('openai', 0)
-    invoke(IPC.settingsSetActiveProvider, 'claude')
-    expect(setActiveProvider).toHaveBeenCalledWith('claude')
+    invoke(IPC.settingsSetActiveProvider, 'openai')
+    expect(setActiveProvider).toHaveBeenCalledWith('openai')
   })
 
   it('sync-models rejects an unknown provider and delegates a valid one', () => {

@@ -39,15 +39,15 @@ const DEFAULT_SELECTION_FROM = 'auto'
 const DEFAULT_SELECTION_TO = 'vi'
 
 function emptyProviders(): Record<Provider, string[]> {
-  return { gemini: [], claude: [], openai: [] }
+  return { gemini: [], openai: [] }
 }
 
 function emptyModels(): Record<Provider, StoredModel[]> {
-  return { gemini: [], claude: [], openai: [] }
+  return { gemini: [], openai: [] }
 }
 
 function emptyDefaultModel(): Record<Provider, string | null> {
-  return { gemini: null, claude: null, openai: null }
+  return { gemini: null, openai: null }
 }
 
 function defaultConfig(): ConfigShape {

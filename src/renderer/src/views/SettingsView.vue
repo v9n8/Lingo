@@ -9,7 +9,7 @@ import { useSettingsStore } from '@/stores/settings.store'
 import { COPY, ERROR_TEXT, contextLabel, toneLabel } from '@/lib/copy'
 
 const settings = useSettingsStore()
-const draftKeys = reactive<Record<Provider, string>>({ gemini: '', claude: '', openai: '' })
+const draftKeys = reactive<Record<Provider, string>>({ gemini: '', openai: '' })
 
 // Target can't be "detect" — that only makes sense as a source.
 const targetLanguages = computed(() => LANGUAGES.filter((l) => l.code !== 'auto'))
