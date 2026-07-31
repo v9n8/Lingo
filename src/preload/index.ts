@@ -14,6 +14,7 @@ const api: Api = {
   syncModels: (provider) => ipcRenderer.invoke(IPC.settingsSyncModels, provider),
   setModelEnabled: (provider, modelId, enabled) =>
     ipcRenderer.invoke(IPC.settingsSetModelEnabled, provider, modelId, enabled),
+  deleteModel: (provider, modelId) => ipcRenderer.invoke(IPC.settingsDeleteModel, provider, modelId),
   setDefaultModel: (provider, modelId) => ipcRenderer.invoke(IPC.settingsSetDefaultModel, provider, modelId),
   setDefaults: (context, tone) => ipcRenderer.invoke(IPC.settingsSetDefaults, context, tone),
   checkGrammar: (req) => ipcRenderer.invoke(IPC.grammarCheck, req),

@@ -82,6 +82,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const setActiveProvider = (provider: Provider): Promise<boolean> => run(() => api.setActiveProvider(provider))
   const setModelEnabled = (provider: Provider, modelId: string, enabled: boolean): Promise<boolean> =>
     run(() => api.setModelEnabled(provider, modelId, enabled))
+  const deleteModel = (provider: Provider, modelId: string): Promise<boolean> =>
+    run(() => api.deleteModel(provider, modelId))
   const setDefaultModel = (provider: Provider, modelId: string): Promise<boolean> =>
     run(() => api.setDefaultModel(provider, modelId))
   const setDefaults = (context: ContextId, tone: ToneId): Promise<boolean> =>
@@ -151,6 +153,7 @@ export const useSettingsStore = defineStore('settings', () => {
     removeKey,
     setActiveProvider,
     setModelEnabled,
+    deleteModel,
     setDefaultModel,
     setDefaults,
     setConsent,

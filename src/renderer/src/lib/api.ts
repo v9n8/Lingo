@@ -20,6 +20,7 @@ export const api = {
   syncModels: (provider: Provider) => window.api.syncModels(provider),
   setModelEnabled: (provider: Provider, modelId: string, enabled: boolean) =>
     window.api.setModelEnabled(provider, modelId, enabled),
+  deleteModel: (provider: Provider, modelId: string) => window.api.deleteModel(provider, modelId),
   setDefaultModel: (provider: Provider, modelId: string) => window.api.setDefaultModel(provider, modelId),
   setDefaults: (context: ContextId, tone: ToneId) => window.api.setDefaults(context, tone),
   checkGrammar: (req: GrammarRequest) => window.api.checkGrammar(req),

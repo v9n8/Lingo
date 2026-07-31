@@ -67,6 +67,15 @@ export function setModelEnabled(provider: Provider, modelId: string, enabled: bo
   return persist(() => keyStore.setModelEnabled(provider, modelId, enabled))
 }
 
+export function deleteModel(provider: Provider, modelId: string): Result<SettingsData> {
+  // Membership needs config, so it's validated here (invariant 3), mirroring
+  // setModelEnabled. removeModel clears the default and tombstones the id.
+  if (!keyStore.getModels(provider).some((m) => m.id === modelId)) {
+    return invalidInput('Unknown model for this provider')
+  }
+  return persist(() => keyStore.removeModel(provider, modelId))
+}
+
 export function setDefaultModel(provider: Provider, modelId: string): Result<SettingsData> {
   // Default must be an enabled model of this provider (FR-J3, AC-034/AC-038).
   if (!keyStore.getModels(provider).some((m) => m.id === modelId && m.enabled)) {
